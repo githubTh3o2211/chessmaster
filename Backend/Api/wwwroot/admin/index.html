@@ -29,6 +29,13 @@
       <div class="scroll"><table><thead><tr><th>Weiß</th><th>Schwarz</th><th>Ergebnis</th><th>Ende durch</th><th>Art</th><th class="n">Halbzüge</th><th>Beendet</th></tr></thead><tbody id="games"></tbody></table></div>
     </section>
   </div>
+  <dialog id="password" aria-labelledby="password-title">
+    <h2 id="password-title"></h2>
+    <p>Das alte Passwort gilt nicht mehr, alle Anmeldungen des Kontos sind beendet.</p>
+    <label>Vorläufiges Passwort <input readonly spellcheck="false"></label>
+    <p>Es wird nur jetzt angezeigt. Gib es dem Spieler weiter, bevor du das Fenster schließt.</p>
+    <p class="actions"><button id="copy">Kopieren</button><button id="close">Schließen</button><span role="status"></span></p>
+  </dialog>
 </main>
 <script src="admin.js"></script>
 </body>

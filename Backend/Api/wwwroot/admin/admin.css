@@ -28,4 +28,10 @@ table { border-collapse: collapse; width: 100%; min-width: 640px; }
 th { text-align: left; font-weight: 400; color: var(--muted); }
 th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .n { text-align: right; font-variant-numeric: tabular-nums; }
+.actions { display: flex; align-items: center; gap: 8px; margin: 0; }
+dialog { width: min(480px, calc(100vw - 32px)); padding: 24px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog p { margin: 12px 0; }
+dialog input { font: 20px ui-monospace, Consolas, monospace; }
+#copy { background: var(--brass); border-color: var(--brass); color: #1b1508; font-weight: 600; }
 .banned { color: var(--danger); }

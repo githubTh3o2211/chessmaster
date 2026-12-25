@@ -20,6 +20,8 @@ public sealed class ChessDb(DbContextOptions<ChessDb> options) : DbContext(optio
             e.Property(u => u.NormalizedName).HasMaxLength(20);
             e.HasIndex(u => u.NormalizedName).IsUnique();
             e.Property(u => u.Avatar).HasMaxLength(16);
+            // Eine gleichzeitig laufende Anmeldung mit dem alten Passwort oder Token scheitert dadurch beim Speichern.
+            e.Property(u => u.TokenVersion).IsConcurrencyToken();
         });
         b.Entity<Rating>(e =>
         {

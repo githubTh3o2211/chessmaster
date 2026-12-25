@@ -65,6 +65,10 @@ Redis enthält nur Vergängliches: Warteschlange, Paarungen, Anwesenheit, Kennza
 Lokal speichert der Client Einstellungen und Partien als JSON: auf dem Desktop in `UserData` neben dem Programm, im Browser in
 IndexedDB.
 
+**Anmeldung widerrufen.** Tokens werden nicht gespeichert. Jedes Konto-Token nennt den Stand von `Users.TokenVersion` bei seiner
+Ausstellung; das Zurücksetzen des Passworts zählt den Wert hoch. Die API vergleicht ihn bei jeder angemeldeten Anfrage, der
+Multiplayer-Dienst beim Verbindungsaufbau. Tokens ohne diese Angabe stammen aus älteren Versionen und zählen als 0.
+
 ## Grenzen
 
 - **Browser und LAN:** Browser dürfen weder mDNS verwenden noch Verbindungen annehmen. Im Browser ist LAN deshalb nur als Beitritt
@@ -74,4 +78,5 @@ IndexedDB.
 - **Remis:** Dreifache Stellungswiederholung und 50-Züge-Regel beenden die Partie automatisch, ohne Antrag.
 - **Profilbilder:** Auswahl aus zwölf Figuren, kein Hochladen. Das erspart Speicherung und Moderation fremder Bilder.
 - **Betrug:** Der Server verhindert ungültige Züge und Zeitmanipulation. Er erkennt nicht, ob jemand nebenbei eine Engine fragt.
-- **Konten:** Es gibt keine E-Mail-Adressen und damit kein Zurücksetzen vergessener Passwörter.
+- **Konten:** Es gibt keine E-Mail-Adressen. Ein vergessenes Passwort kann deshalb nur der Betreiber in der Verwaltung zurücksetzen,
+  und Spieler können ihr Passwort nicht selbst ändern.
