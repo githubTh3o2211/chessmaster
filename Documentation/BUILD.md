@@ -27,8 +27,9 @@ Nach Änderungen an `Assets/ChessMaster/Editor/ProjectSetup.cs`, an Texturen ode
 ### Browser-Version
 
 Die Dateien in `Build/` sind mit Gzip vorkomprimiert. Der Webserver muss dafür `Content-Encoding: gzip` senden; das `Caddyfile`
-enthält die passende Konfiguration. Brotli wäre kleiner, Browser akzeptieren es aber nur über HTTPS. Nach einem neuen Build genügt
-Neuladen, das Gateway bindet `Builds/WebGL` direkt ein.
+enthält die passende Konfiguration. Brotli wäre kleiner, Browser akzeptieren es aber nur über HTTPS. Das Gateway bindet
+`Builds/WebGL` direkt ein: Nach einem neuen Build genügt Neuladen. Wurde der Ordner dabei gelöscht und neu angelegt, sieht das Gateway
+ihn unter Linux erst nach `docker compose up -d --force-recreate gateway`.
 
 ### Spielprotokoll
 

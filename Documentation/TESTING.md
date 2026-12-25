@@ -28,6 +28,9 @@ node Tests\EndToEnd\admin.mjs
 docker compose -p chessmaster-test down -v
 ```
 
+Warte vor `admin.mjs` eine Minute: Der letzte Integrationstest löst absichtlich die Anmeldesperre aus, und solange sie gilt, scheitert
+auch die Anmeldung des Skripts.
+
 Die Internetpartien von `test-e2e.ps1` landen als Gastpartien in der Datenbank des laufenden Stacks.
 Bilder aller Oberflächentests liegen danach in `Logs\screenshots`.
 
