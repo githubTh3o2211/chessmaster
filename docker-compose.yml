@@ -111,6 +111,8 @@ services:
       - "${HTTPS_PORT:-8443}:443"
     environment:
       DOMAIN: ${DOMAIN:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+      HTTP_MODE: ${HTTP_MODE:-open}
     volumes:
       - ./Infrastructure/Config/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./Builds/WebGL:/srv/game:ro

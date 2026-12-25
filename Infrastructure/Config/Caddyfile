@@ -1,6 +1,6 @@
 {
 	admin off
-	# HTTP bleibt absichtlich erreichbar: Browser koennen LAN-Partien nur von http-Seiten aus beitreten.
+	# Was auf dem HTTP-Port geschieht, bestimmt HTTP_MODE in .env, siehe unten.
 	auto_https disable_redirects
 	servers {
 		timeouts {
@@ -55,8 +55,26 @@
 	}
 }
 
-http:// {
+# HTTP_MODE=open: HTTP bleibt absichtlich erreichbar, denn Browser koennen LAN-Partien nur von http-Seiten aus beitreten.
+(http_open) {
 	import app
+}
+
+# HTTP_MODE=redirect: fuer Server im Internet. Seiten leiten auf HTTPS um. Schnittstellen antworten mit einem Fehler,
+# damit ein Client mit http-Adresse nicht unbemerkt weiter Passwoerter im Klartext sendet.
+(http_redirect) {
+	@api path /api/* /ws
+	handle @api {
+		header Content-Type application/problem+json
+		respond `{"status":403,"detail":"Dieser Server ist nur verschlüsselt erreichbar. Die Serveradresse muss mit https:// beginnen."}` 403
+	}
+	handle {
+		redir https://{$DOMAIN:localhost}:{$HTTPS_PORT:443}{uri} 308
+	}
+}
+
+http:// {
+	import http_{$HTTP_MODE:open}
 }
 
 https://{$DOMAIN:localhost} {

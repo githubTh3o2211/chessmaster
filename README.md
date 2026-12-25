@@ -22,7 +22,8 @@ und LAN brauchen weder Server noch Konto. Fehlt `Builds/`, zuerst den Client bau
 
 | Datei | Inhalt |
 |---|---|
-| [INSTALLATION.md](Documentation/INSTALLATION.md) | Spielen und Server einrichten |
+| [Server-Anleitung.pdf](Documentation/Server-Anleitung.pdf) | Schritt für Schritt: eigener Server im Internet, Konten, Sicherung, Fehlersuche |
+| [INSTALLATION.md](Documentation/INSTALLATION.md) | Spielen und Server einrichten, Kurzfassung |
 | [DEVELOPMENT.md](Documentation/DEVELOPMENT.md) | Entwicklungsumgebung, Ordner, typische Änderungen |
 | [BUILD.md](Documentation/BUILD.md) | Windows-, Linux- und Browser-Builds |
 | [DOCKER.md](Documentation/DOCKER.md) | Dienste, Konfiguration, Daten, Sicherung |

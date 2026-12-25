@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<!-- Quelle von Server-Anleitung.pdf. Neu erzeugen: python Tools/build-guide.py -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ChessMaster: Server-Anleitung</title>
+<link rel="stylesheet" href="Server-Anleitung.css">
+</head>
+<body>
+
+<h1>ChessMaster auf dem eigenen Server</h1>
+<p class="lead">Von einem leeren Linux-Server bis zur laufenden Installation mit Domain, HTTPS, Konten und täglicher Sicherung.</p>
+
+<nav>
+<!-- INHALT -->
+</nav>
+
+<h2 class="page" id="ueberblick">1&ensp;Überblick</h2>
+<p>Diese Anleitung richtet ChessMaster auf einem gemieteten Server mit Ubuntu 24.04 ein. Vorkenntnisse zu Docker oder zu diesem Projekt sind nicht nötig. Du solltest dich per SSH auf einem Server anmelden und Befehle kopieren können.</p>
+<p>Am Ende erreichen alle das Spiel unter einer eigenen Adresse, zum Beispiel <code>https://schach.example.org</code>. Wer keinen Server mieten, sondern nur zu Hause spielen will, liest Kapitel&nbsp;10.</p>
+
+<h3 id="aufbau">Was auf dem Server läuft</h3>
+<p>Docker startet jeden Teil des Servers als eigenen, abgeschotteten Dienst („Container“). Nur das Gateway ist aus dem Internet erreichbar.</p>
+<figure class="plan">
+  <section><div>Browser</div><div>Windows- und Linux-Version</div></section>
+  <span>→</span>
+  <section><div class="gate"><strong>gateway</strong><small>HTTPS, Zertifikat,<br>Browser-Version</small></div></section>
+  <span>→</span>
+  <section><div><strong>api</strong><small>Konten, Verwaltung</small></div><div><strong>multiplayer</strong><small>laufende Partien</small></div><div><strong>matchmaking</strong><small>Gegnersuche</small></div></section>
+  <span>→</span>
+  <section><div><strong>postgres</strong><small>Datenbank</small></div><div><strong>redis</strong><small>Kurzzeitdaten</small></div></section>
+</figure>
+<p>Dazu kommt der Dienst <code>migrate</code>. Er bringt bei jedem Start die Datenbank auf den passenden Stand, legt das Verwaltungskonto an und beendet sich dann.</p>
+
+<h3 id="schreibweise">So liest du die Befehle</h3>
+<p>Über jedem Kasten steht, wo der Befehl eingegeben wird: auf deinem PC (Windows PowerShell) oder auf dem Server (SSH). Steht am Zeilenende ein <code>\</code>, gehört die nächste Zeile zum selben Befehl. Kopiere dann alle Zeilen zusammen.</p>
+<p>Ersetze in allen Beispielen:</p>
+<table class="keep">
+<thead><tr><th style="width:42%">Beispiel</th><th>Dein Wert</th></tr></thead>
+<tbody>
+<tr><td><code>schach.example.org</code></td><td>deine Domain</td></tr>
+<tr><td><code>203.0.113.10</code></td><td>die IP-Adresse deines Servers</td></tr>
+<tr><td><code>benutzer</code></td><td>dein Anmeldename auf dem Server, bei vielen Anbietern <code>root</code></td></tr>
+</tbody></table>
+
+<h2 id="voraussetzungen">2&ensp;Was du brauchst</h2>
+<table class="keep">
+<thead><tr><th style="width:21%"></th><th style="width:33%">Mindestens</th><th>Warum</th></tr></thead>
+<tbody>
+<tr><td><strong>Server</strong></td><td>x86-64, 2 Kerne, 2 GB Arbeitsspeicher (besser 4), 20 GB Festplatte, Ubuntu 24.04 LTS</td><td>Gemessen: Der Betrieb braucht ohne Spieler rund 0,3 GB Arbeitsspeicher, das Bauen der Dienste bis 0,7 GB. Docker belegt danach knapp 4 GB Festplatte. Der Rest ist Reserve für Ubuntu, Spieler, Datenbank und Sicherungen.</td></tr>
+<tr><td><strong>Domain</strong></td><td>eine Domain oder Subdomain, deren DNS-Einträge du ändern kannst</td><td>Ohne Domain gibt es kein gültiges Zertifikat und damit kein HTTPS ohne Warnung.</td></tr>
+<tr><td><strong>Ports</strong></td><td>TCP 22, 80 und 443 aus dem Internet erreichbar</td><td>22 für SSH, 443 für das Spiel, 80 für die Umleitung auf HTTPS und das Zertifikat.</td></tr>
+<tr><td><strong>PC</strong></td><td>Windows 10 oder 11 mit dem Projektordner</td><td>Von hier kommen die Dateien. <code>ssh</code>, <code>scp</code> und <code>tar</code> bringt Windows mit.</td></tr>
+</tbody></table>
+<p>Im Projektordner muss der Ordner <code>Builds\WebGL</code> liegen. Er enthält die fertige Browser-Version und gehört nicht zur Versionsverwaltung. Unity brauchst du nur, um ihn neu zu bauen, und nie auf dem Server.</p>
+<p>Ein gemieteter Server („VPS“ oder „Cloud-Server“) ist die einfache Wahl. An einem privaten Anschluss sind die Ports 80 und 443 oft nicht von außen erreichbar.</p>
+
+<h2 id="server">3&ensp;Server vorbereiten</h2>
+<h3 id="anmelden">Anmelden und aktualisieren</h3>
+<p class="where pc">Auf dem PC (PowerShell)</p>
+<pre>ssh benutzer@203.0.113.10</pre>
+<p class="where">Auf dem Server</p>
+<pre>sudo apt update
+sudo apt upgrade -y</pre>
+<p>Meldet Ubuntu, dass ein Neustart nötig ist, führe <code>sudo reboot</code> aus und melde dich nach einer Minute wieder an.</p>
+
+<h3 id="docker">Docker installieren</h3>
+<p>Die Befehle binden die offizielle Paketquelle von Docker ein. Damit kommen Aktualisierungen später zusammen mit denen von Ubuntu.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+  -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc</pre>
+<p class="where">Auf dem Server</p>
+<pre>echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]" \
+  "https://download.docker.com/linux/ubuntu noble stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin</pre>
+<p>Prüfe die Installation. Der letzte Befehl muss „Hello from Docker!“ ausgeben.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose version
+sudo docker run --rm hello-world</pre>
+
+<h3 id="firewall">Firewall</h3>
+<p>Viele Anbieter haben eine eigene Firewall in ihrer Weboberfläche. Gib dort TCP 22, 80 und 443 frei und sperre den Rest. Diese Firewall sitzt vor dem Server und wirkt immer.</p>
+<p>Zusätzlich kannst du die Firewall von Ubuntu einschalten. Erlaube zuerst SSH, sonst sperrst du dich aus.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo apt install -y ufw
+sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ufw status</pre>
+<div class="note warn"><strong>Docker umgeht ufw.</strong> Ports, die Docker veröffentlicht, sind trotz ufw offen. Bei ChessMaster sind das nur 80 und 443, und beide sollen offen sein. Datenbank und Redis veröffentlichen keinen Port. Trage in <code>docker-compose.yml</code> deshalb keine weiteren <code>ports:</code> ein: ufw würde sie nicht schützen.</div>
+
+<h2 id="domain">4&ensp;Domain einrichten</h2>
+<p>Lege beim Anbieter deiner Domain einen DNS-Eintrag an:</p>
+<table class="keep">
+<thead><tr><th style="width:18%">Typ</th><th style="width:36%">Name</th><th>Wert</th></tr></thead>
+<tbody><tr><td><code>A</code></td><td><code>schach</code></td><td><code>203.0.113.10</code> (IPv4-Adresse des Servers)</td></tr></tbody></table>
+<p>Lege keinen <code>AAAA</code>-Eintrag (IPv6) an. Ein falscher verhindert das Zertifikat. Auch ein richtiger schadet: Docker reicht IPv6-Verbindungen in der Grundeinstellung ohne die echte Absenderadresse weiter. Alle IPv6-Spieler würden sich dann die Schutzgrenze einer einzigen Adresse teilen.</p>
+<p>Prüfe nach einigen Minuten, ob der Eintrag gilt. Die Antwort muss die Adresse deines Servers enthalten. Mach erst dann weiter, sonst schlägt das Zertifikat beim ersten Start fehl.</p>
+<p class="where pc">Auf dem PC (PowerShell)</p>
+<pre>nslookup schach.example.org</pre>
+
+<h2 id="dateien">5&ensp;Dateien auf den Server bringen</h2>
+<p>Ein Skript packt genau das, was der Server braucht: den Quelltext der Dienste, ihre Konfiguration und die Browser-Version. Passwörter aus einer vorhandenen <code>.env</code> packt es nicht ein.</p>
+<p>Öffne PowerShell im Projektordner: im Explorer mit der rechten Maustaste auf den Ordner klicken und „In Terminal öffnen“ wählen.</p>
+<p class="where pc">Auf dem PC (PowerShell, im Projektordner)</p>
+<pre>powershell -ExecutionPolicy Bypass -File Tools\pack-server.ps1
+scp Builds\ChessMaster-Server.tar.gz benutzer@203.0.113.10:</pre>
+<p>Der Doppelpunkt am Ende gehört dazu. Das Archiv ist gut 20 MB groß. Entpacke es auf dem Server nach <code>/opt/chessmaster</code>:</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo mkdir -p /opt/chessmaster
+sudo tar --no-same-owner --no-same-permissions \
+  -xzf ~/ChessMaster-Server.tar.gz -C /opt/chessmaster
+cd /opt/chessmaster
+ls -A</pre>
+<p>Die Liste muss <code>docker-compose.yml</code>, <code>.env.example</code>, <code>Backend</code>, <code>Builds</code>, <code>Infrastructure</code>, <code>Shared</code> und <code>Tools</code> enthalten.</p>
+<div class="note">Die beiden <code>--no-same</code>-Angaben sorgen für passende Dateirechte. Die Dienste laufen ohne Root-Rechte und müssen die Dateien lesen können.</div>
+
+<h2 id="starten">6&ensp;Konfigurieren und starten</h2>
+<h3 id="env">Konfiguration anlegen</h3>
+<p>Alle Einstellungen stehen in der Datei <code>.env</code>. Das Skript erzeugt sie mit zufälligen Passwörtern und stellt sie auf Betrieb im Internet ein. Gib nur den Namen an, ohne <code>https://</code>.</p>
+<p class="where">Auf dem Server</p>
+<pre>cd /opt/chessmaster
+sudo sh Tools/new-env.sh schach.example.org
+sudo docker compose config --quiet &amp;&amp; echo in Ordnung</pre>
+<p>Für den Betrieb im Internet setzt das Skript diese Werte:</p>
+<table class="keep">
+<thead><tr><th style="width:42%">Zeile in .env</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><code>DOMAIN=schach.example.org</code></td><td>Für diesen Namen holt das Gateway ein Zertifikat.</td></tr>
+<tr><td><code>HTTP_PORT=80</code><br><code>HTTPS_PORT=443</code></td><td>Die üblichen Ports für Webseiten.</td></tr>
+<tr><td><code>HTTP_MODE=redirect</code></td><td>Nur HTTPS ist nutzbar, HTTP leitet um. Mit <code>open</code> würden Passwörter auch unverschlüsselt angenommen.</td></tr>
+</tbody></table>
+<p>Alle übrigen Werte erklärt der Anhang. Die Datei <code>.env</code> enthält alle Geheimnisse des Servers und ist nur für Root lesbar. Gib sie nicht weiter.</p>
+
+<h3 id="start">Starten</h3>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose up -d --build</pre>
+<p>Beim ersten Mal lädt Docker alle Bausteine und übersetzt die Dienste. Das dauert je nach Server etwa 5 bis 15 Minuten. Spätere Starts dauern unter einer Minute. Nach einem Neustart des Servers startet alles von selbst. Das kann ein bis zwei Minuten dauern; <code>multiplayer</code> darf dabei kurz <code>Restarting</code> zeigen.</p>
+
+<h3 id="pruefen">Prüfen, ob es läuft</h3>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose ps -a --format "table {{.Service}}\t{{.Status}}"</pre>
+<p>So soll es aussehen; die Zeiten weichen ab:</p>
+<pre class="out">SERVICE       STATUS
+api           Up 2 minutes (healthy)
+gateway       Up 2 minutes (healthy)
+matchmaking   Up 2 minutes (healthy)
+migrate       Exited (0) 2 minutes ago
+multiplayer   Up 2 minutes (healthy)
+postgres      Up 3 minutes (healthy)
+redis         Up 3 minutes (healthy)</pre>
+<p><code>migrate</code> hat seine Arbeit getan und muss <code>Exited (0)</code> zeigen. Bei den anderen darf anfangs kurz <code>starting</code> stehen.</p>
+<p>Prüfe danach von deinem PC aus die Verbindung:</p>
+<p class="where pc">Auf dem PC (PowerShell)</p>
+<pre>curl.exe -I http://schach.example.org
+curl.exe -I https://schach.example.org</pre>
+<p>Die erste Antwort muss <code>308</code> und eine Zeile <code>Location: https://…</code> enthalten, die zweite <code>200</code>. Öffne dann <code>https://schach.example.org</code> im Browser. Das Spiel lädt, und der Browser zeigt keine Warnung.</p>
+
+<h3 id="https">Das Zertifikat</h3>
+<p>Um HTTPS musst du dich nicht kümmern. Das Gateway (Caddy) holt beim ersten Start ein kostenloses Zertifikat und erneuert es rechtzeitig selbst. Dafür müssen der DNS-Eintrag stimmen und die Ports 80 und 443 dauerhaft offen bleiben. Klappt es nicht, hilft das Protokoll:</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose logs gateway | grep -iE "certificate|error"</pre>
+
+<h2 id="konten">7&ensp;Verwaltung und Konten</h2>
+<h3 id="admin">Das Verwaltungskonto</h3>
+<p>Das Konto gibt es schon: Der erste Start hat es aus <code>.env</code> angelegt. Name und Passwort zeigt dieser Befehl:</p>
+<p class="where">Auf dem Server</p>
+<pre>cd /opt/chessmaster
+sudo grep ADMIN_ .env</pre>
+<p>Speichere das Passwort in deinem Passwortmanager. Öffne dann <code>https://schach.example.org/admin/</code> und melde dich an.</p>
+<p>Die Seite zeigt:</p>
+<ul>
+<li>Kennzahlen: wer online ist, laufende Partien, Zahl der Konten,</li>
+<li>alle Konten mit Namenssuche, die zuletzt aktiven zuerst,</li>
+<li>die letzten 50 Partien.</li>
+</ul>
+
+<h3 id="admin-passwort">Verwaltungspasswort ändern</h3>
+<p>Maßgeblich ist immer der Wert in <code>.env</code>. Trage bei <code>ADMIN_PASSWORD</code> das neue Passwort ein (8 bis 128 Zeichen, am besten nur Buchstaben und Ziffern) und starte neu. In <code>nano</code> speicherst du mit Strg+O und Enter und beendest mit Strg+X.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo nano .env
+sudo docker compose up -d</pre>
+<ul>
+<li>Das neue Passwort gilt, sobald <code>migrate</code> durchgelaufen ist. Das alte gilt dann nicht mehr.</li>
+<li>Schon offene Anmeldungen können bis zu 30 Tage weiterlaufen. Ist das Passwort in fremde Hände geraten, ersetze zusätzlich <code>JWT_SECRET</code> durch einen neuen Zufallswert (<code>openssl rand -hex 48</code>). Das meldet alle Spieler ab.</li>
+<li>Ein neuer Name in <code>ADMIN_USERNAME</code> legt ein <strong>weiteres</strong> Verwaltungskonto an. Das alte bleibt mit seinem Passwort bestehen. Ändere den Namen deshalb möglichst nur vor dem ersten Start.</li>
+</ul>
+
+<h3 id="spieler">Spielerkonten</h3>
+<p>Spieler legen ihr Konto selbst an: im Spiel auf <strong>Online spielen</strong>, Benutzername und Passwort eintragen, dann <strong>Konto erstellen</strong>. In der Verwaltung lassen sich keine Konten anlegen.</p>
+<ul>
+<li>Der Name hat 3 bis 20 Zeichen: Buchstaben ohne Umlaute, Ziffern, <code>_</code> und <code>-</code>. Das Passwort hat mindestens 8 Zeichen.</li>
+<li>Wer kein Konto will, spielt als Gast: ohne Wertung und ohne Freundesliste.</li>
+<li>Jeder, der die Adresse kennt, kann ein Konto anlegen oder als Gast spielen. Eine geschlossene Anmeldung gibt es nicht.</li>
+</ul>
+
+<h3 id="passwort-reset">Passwort eines Spielers zurücksetzen</h3>
+<p>Spieler können ihr Passwort derzeit nicht selbst ändern. Hat jemand es vergessen, hilfst du in der Verwaltung:</p>
+<ol>
+<li>Suche den Spieler unter <strong>Konten</strong> und klicke auf <strong>Passwort zurücksetzen</strong>.</li>
+<li>Bestätige die Rückfrage. Es erscheint ein vorläufiges Passwort.</li>
+<li>Kopiere es mit dem Knopf daneben und gib es dem Spieler weiter. Es wird <strong>nur dieses eine Mal</strong> angezeigt und hat die Form <code>xxxxx-xxxxx-xxxxx</code>. Die Bindestriche gehören dazu.</li>
+</ol>
+<p>Das alte Passwort und alle bestehenden Anmeldungen des Kontos gelten sofort nicht mehr. Der Spieler meldet sich mit dem neuen Passwort an. Spielt er gerade, wird er getrennt. Meldet er sich nicht rechtzeitig wieder an (bei Partien mit Uhr innerhalb von 60 Sekunden), verliert er die Partie. Verwaltungskonten haben diesen Knopf nicht; ihr Passwort änderst du in <code>.env</code>.</p>
+
+<h3 id="sperren">Konto sperren</h3>
+<p><strong>Sperren</strong> trennt den Spieler sofort und verhindert neue Anmeldungen. <strong>Entsperren</strong> hebt das auf. Verwaltungskonten lassen sich nicht sperren. Gäste haben kein Konto und erscheinen nicht in der Liste.</p>
+
+<h2 id="clients">8&ensp;Spieler verbinden</h2>
+<h3 id="browser">Browser</h3>
+<p>Adresse öffnen, fertig: <code>https://schach.example.org</code>. Nötig ist ein aktueller Browser mit WebGL 2. Die Browser-Version kennt ihren Server von selbst.</p>
+
+<h3 id="desktop">Windows und Linux</h3>
+<p>Diese Versionen verteilst du selbst, zum Beispiel als Archiv oder auf einem USB-Stick. Sie liegen im Projektordner unter <code>Builds\Windows</code> und <code>Builds\Linux</code>. Lass zwei Ordner weg, falls sie dort liegen: <code>UserData</code> enthält deine eigene Anmeldung, und <code>ChessMaster_BurstDebugInformation_DoNotShip</code> wird nicht gebraucht.</p>
+<ul>
+<li><strong>Windows 10/11:</strong> <code>ChessMaster.exe</code> starten. Das Programm ist nicht signiert; Windows kann deshalb beim ersten Start warnen.</li>
+<li><strong>Linux (x86-64):</strong> einmal <code>chmod +x ChessMaster.x86_64</code> ausführen, dann <code>./ChessMaster.x86_64</code>.</li>
+</ul>
+<p>Jeder Spieler trägt einmal die Adresse des Servers ein:</p>
+<ol>
+<li>Im Hauptmenü <strong>Einstellungen</strong> öffnen und zum Abschnitt <strong>Server</strong> gehen.</li>
+<li>Bei „Adresse des Online-Servers“ <code>https://schach.example.org</code> eintragen, mit <code>https://</code> und ohne Port.</li>
+<li><strong>Adresse übernehmen</strong> drücken. Danach im Hauptmenü <strong>Online spielen</strong> wählen.</li>
+</ol>
+<p>Steht dort versehentlich <code>http://</code>, meldet das Spiel, dass der Server nur verschlüsselt erreichbar ist.</p>
+
+<h3 id="lan">LAN-Partien im Browser</h3>
+<p>Partien im lokalen Netz laufen ohne deinen Server. Die Windows- und Linux-Version können sie eröffnen und finden. Ein Browser kann einer LAN-Partie nur beitreten, wenn die Seite über <code>http://</code> geladen wurde. Auf einem Server im Internet geht das mit <code>HTTP_MODE=redirect</code> nicht. Das ist der Preis dafür, dass keine Passwörter unverschlüsselt übertragen werden.</p>
+
+<h2 id="betrieb">9&ensp;Betrieb</h2>
+<p>Alle Befehle in diesem Kapitel gibst du auf dem Server im Ordner <code>/opt/chessmaster</code> ein:</p>
+<p class="where">Auf dem Server</p>
+<pre>cd /opt/chessmaster</pre>
+
+<h3 id="protokolle">Zustand und Protokolle</h3>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose ps -a               # Zustand aller Dienste
+sudo docker compose logs --tail 50 api  # letzte 50 Zeilen eines Dienstes
+sudo docker compose logs -f             # alle Dienste mitlesen, Ende mit Strg+C
+sudo docker stats --no-stream           # Arbeitsspeicher und Prozessorlast
+df -h /                                 # freier Platz auf der Festplatte</pre>
+
+<h3 id="anhalten">Anhalten und starten</h3>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose down    # anhalten, alle Daten bleiben erhalten
+sudo docker compose up -d   # starten, auch nach Änderungen an .env</pre>
+<p>Laufende Partien überstehen einen Neustart. Der Server sichert ihren Stand, und die Ausfallzeit kostet keine Bedenkzeit.</p>
+<div class="note warn"><strong>Niemals <code>docker compose down -v</code> eingeben.</strong> Das <code>-v</code> löscht die Datenbank mit allen Konten, Partien und Wertungen, ohne Rückfrage und unwiderruflich. Dasselbe gilt für <code>docker volume rm</code> und <code>docker volume prune -a</code>. Dann hilft nur noch eine Sicherung.</div>
+
+<h3 id="sichern">Sichern</h3>
+<p>Das Skript sichert die Datenbank im laufenden Betrieb nach <code>/var/backups/chessmaster</code>, dazu eine Kopie der <code>.env</code>. Sicherungen, die älter als 14 Tage sind, löscht es.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo sh Tools/backup.sh</pre>
+<p>Richte es gleich als tägliche Aufgabe um 3 Uhr ein:</p>
+<p class="where">Auf dem Server</p>
+<pre>echo '0 3 * * * root sh /opt/chessmaster/Tools/backup.sh 2>&amp;1 | logger -t chessmaster' \
+  | sudo tee /etc/cron.d/chessmaster</pre>
+<p>Schau am nächsten Tag nach, ob es geklappt hat:</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo ls -lh /var/backups/chessmaster
+sudo journalctl -t chessmaster --since yesterday</pre>
+<p>Eine Sicherung auf demselben Server hilft nicht, wenn der Server ausfällt. Hole sie regelmäßig auf deinen PC. Der erste Befehl legt eine lesbare Kopie der neuesten Sicherung in deinen Benutzerordner auf dem Server, der letzte löscht sie wieder.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo sh -c 'cat $(ls -t /var/backups/chessmaster/chess-*.dump | head -n 1)' \
+  > ~/chess.dump</pre>
+<p class="where pc">Auf dem PC (PowerShell)</p>
+<pre>scp benutzer@203.0.113.10:chess.dump .
+ssh benutzer@203.0.113.10 rm chess.dump</pre>
+<p>Die Sicherung enthält Namen und Passwörter der Spieler, die Passwörter nur als Prüfwert (Hash). Bewahre sie trotzdem sicher auf. Kopiere auch die <code>.env</code> einmal an einen sicheren Ort, am besten in den Passwortmanager.</p>
+
+<h3 id="wiederherstellen">Wiederherstellen</h3>
+<p>Das Wiederherstellen ersetzt die gesamte Datenbank durch den Stand der Sicherung. Alles, was danach geschah, geht verloren. Sichere deshalb zuerst mit <code>sudo sh Tools/backup.sh</code> den jetzigen Stand, falls die Datenbank noch läuft. Führe die Schritte einzeln aus und mach nur weiter, wenn kein Fehler erscheint.</p>
+<p><strong>1. Sicherung auswählen und prüfen.</strong> Setze den richtigen Dateinamen ein. Der letzte Befehl muss eine Liste mit Einträgen wie <code>TABLE public Users</code> zeigen.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo ls /var/backups/chessmaster
+SICHERUNG=/var/backups/chessmaster/chess-2026-12-24_030001.dump
+sudo cat $SICHERUNG | sudo docker compose exec -T postgres \
+  pg_restore --list</pre>
+<p><strong>2. Dienste anhalten.</strong> Die Datenbank läuft weiter.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose stop gateway api multiplayer matchmaking</pre>
+<p><strong>3. Datenbank leeren und zurückspielen.</strong></p>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose exec -T postgres dropdb -U chessmaster --force chessmaster
+sudo docker compose exec -T postgres createdb -U chessmaster chessmaster
+sudo cat $SICHERUNG | sudo docker compose exec -T postgres \
+  pg_restore -U chessmaster -d chessmaster --exit-on-error</pre>
+<p><strong>4. Alles wieder starten.</strong> Stammt die Sicherung aus einer älteren Version, wird sie dabei von selbst angepasst.</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo docker compose up -d</pre>
+<p><strong>Umzug auf einen neuen Server:</strong> Führe dort die Kapitel 3 bis 6 aus, kopiere die Sicherung mit <code>scp chess.dump benutzer@203.0.113.10:</code> auf den neuen Server und spiele sie mit den Schritten oben zurück; der Dateiname ist dann <code>SICHERUNG=~/chess.dump</code>. Das neue Verwaltungspasswort aus der <code>.env</code> des neuen Servers gilt dann auch für das alte Konto. Alle Spieler melden sich einmal neu an.</p>
+
+<h3 id="aktualisieren">Neue Version einspielen</h3>
+<p>Packe auf dem PC ein neues Archiv und kopiere es auf den Server, wie in Kapitel 5. Dann:</p>
+<p class="where">Auf dem Server</p>
+<pre>cd /opt/chessmaster
+sudo sh Tools/backup.sh
+sudo rm -rf Backend Shared Infrastructure Builds Tools
+sudo tar --no-same-owner --no-same-permissions \
+  -xzf ~/ChessMaster-Server.tar.gz -C /opt/chessmaster
+sudo docker compose up -d --build --force-recreate
+sudo docker image prune -f</pre>
+<ul>
+<li>Datenbank und <code>.env</code> bleiben erhalten. <code>rm</code> entfernt nur alte Programmdateien, damit keine Reste stören. Braucht die neue Version eine geänderte Datenbank, stellt <code>migrate</code> sie beim Start selbst um.</li>
+<li><code>--force-recreate</code> ist wichtig. Ohne diese Angabe sucht das Gateway weiter im gelöschten Ordner und zeigt statt des Spiels den Fehler 404.</li>
+<li>Plane einige Minuten ein, in denen das Spiel nicht erreichbar ist.</li>
+<li>Vergleiche nach größeren Änderungen <code>.env.example</code> mit deiner <code>.env</code>. Fehlende Zeilen haben eine Voreinstellung.</li>
+<li>Gib auch die Windows- und Linux-Version neu aus. Passen Spiel und Server nicht mehr zusammen, meldet das Spiel verschiedene Versionen.</li>
+</ul>
+
+<h3 id="sicherheit">Sicher bleiben</h3>
+<p>Spiele einmal im Monat Aktualisierungen ein. Der dritte Befehl baut die Dienste mit den neuesten Fehlerbehebungen von .NET neu:</p>
+<p class="where">Auf dem Server</p>
+<pre>sudo apt update &amp;&amp; sudo apt upgrade -y
+cd /opt/chessmaster
+sudo docker compose build --pull
+sudo docker compose up -d
+sudo docker image prune -f</pre>
+<ul>
+<li>PostgreSQL, Redis und Caddy sind in <code>docker-compose.yml</code> auf feste Versionen gesetzt. Neue Versionen kommen mit einer neuen Projektversion.</li>
+<li>Melde dich per SSH mit einem Schlüssel statt mit einem Passwort an. Die Anleitung dafür hat dein Anbieter.</li>
+</ul>
+
+<h2 id="heimnetz">10&ensp;Nur im Heimnetz</h2>
+<p>Für den Betrieb zu Hause brauchst du weder Domain noch Zertifikat. Der Server läuft auf einem beliebigen PC im Netz. HTTP bleibt offen, damit Browser auch LAN-Partien beitreten können.</p>
+<p><strong>Auf einem Windows-PC:</strong> Installiere Docker Desktop und starte es. Dann:</p>
+<p class="where pc">Auf dem PC (PowerShell, im Projektordner)</p>
+<pre>powershell -ExecutionPolicy Bypass -File Tools\new-env.ps1
+docker compose up -d --build
+ipconfig</pre>
+<p><strong>Auf einem Linux-PC:</strong> wie Kapitel 3, 5 und 6, aber das Skript ohne Domain aufrufen:</p>
+<p class="where">Auf dem Linux-PC</p>
+<pre>cd /opt/chessmaster
+sudo sh Tools/new-env.sh
+sudo docker compose up -d --build
+hostname -I</pre>
+<p>Der letzte Befehl zeigt jeweils die Adresse des Rechners, zum Beispiel <code>192.168.1.10</code>. Alle im Netz öffnen <code>http://192.168.1.10:8080</code> im Browser oder tragen diese Adresse in den Einstellungen ein. Die Verwaltung liegt unter <code>http://192.168.1.10:8080/admin/</code>.</p>
+<ul>
+<li>Fragt die Windows-Firewall nach, erlaube den Zugriff für private Netze.</li>
+<li>Gib dem Rechner im Router eine feste Adresse, damit sie sich nicht ändert.</li>
+<li>Richte im Router <strong>keine</strong> Portfreigabe auf 8080 ein. Anmeldungen gingen sonst unverschlüsselt durchs Internet.</li>
+</ul>
+
+<h2 id="fehlersuche">11&ensp;Fehlersuche</h2>
+<p>Beginne immer mit dem Zustand der Dienste und dem Protokoll des Dienstes, der nicht <code>healthy</code> ist:</p>
+<p class="where">Auf dem Server</p>
+<pre>cd /opt/chessmaster
+sudo docker compose ps -a
+sudo docker compose logs --tail 50 migrate</pre>
+<table>
+<thead><tr><th style="width:36%">Was du siehst</th><th>Ursache und Abhilfe</th></tr></thead>
+<tbody>
+<tr><td>Browser: Zertifikatswarnung oder Verbindungsfehler bei <code>https://</code></td><td>Es gibt noch kein Zertifikat. Prüfe den DNS-Eintrag mit <code>nslookup</code>, die Firewall des Anbieters (80 und 443) und <code>DOMAIN</code> in <code>.env</code>. Nach einer Änderung an <code>.env</code>: <code>sudo docker compose up -d</code>, sonst <code>sudo docker compose restart gateway</code>. Nach vielen Fehlversuchen sperrt die Zertifikatsstelle für etwa eine Stunde; dann warten.</td></tr>
+<tr><td>Die Seite antwortet gar nicht</td><td>Meist sind die Ports in der Firewall des Anbieters nicht frei. Antwortet <code>curl -I http://localhost</code> auf dem Server selbst, liegt es am Weg dorthin.</td></tr>
+<tr><td>Leere Seite oder Fehler 404 statt des Spiels, <code>/admin/</code> geht aber</td><td><code>ls Builds/WebGL</code> muss <code>index.html</code> zeigen. Sonst das Archiv neu entpacken. Danach in jedem Fall <code>sudo docker compose up -d --force-recreate gateway</code>, denn das Gateway sieht einen ersetzten Ordner erst nach dem Neuanlegen.</td></tr>
+<tr><td><code>migrate</code> zeigt nicht <code>Exited (0)</code>, sondern zum Beispiel <code>Exited (139)</code>; <code>api</code> startet nicht</td><td>Der Grund steht im Protokoll von <code>migrate</code>:
+<ul>
+<li>„Admin-Konto: Das Passwort braucht 8 bis 128 Zeichen“: <code>ADMIN_PASSWORD</code> ist zu kurz.</li>
+<li>„gehoert bereits einem gewoehnlichen Konto“: Wähle einen anderen <code>ADMIN_USERNAME</code>.</li>
+<li>„password authentication failed“: <code>POSTGRES_PASSWORD</code> wurde nach dem ersten Start geändert. Trage den alten Wert wieder ein; er steht in <code>/var/backups/chessmaster/env.sicherung</code>.</li>
+</ul>Danach <code>sudo docker compose up -d</code>.</td></tr>
+<tr><td>Gateway startet ständig neu, Protokoll: „File to import not found: http_…“</td><td><code>HTTP_MODE</code> in <code>.env</code> hat einen ungültigen Wert. Erlaubt sind <code>open</code> und <code>redirect</code>.</td></tr>
+<tr><td>„port is already allocated“ oder „address already in use“</td><td>Ein anderer Webserver belegt Port 80 oder 443. <code>sudo ss -ltnp</code> zeigt, welcher. Beende ihn, zum Beispiel mit <code>sudo systemctl disable --now apache2</code>.</td></tr>
+<tr><td>Der Bau bricht ab, Meldung mit „Killed“ oder „exit code 137“</td><td>Zu wenig Arbeitsspeicher. Baue die Dienste nacheinander: <code>sudo COMPOSE_PARALLEL_LIMIT=1 docker compose build</code>, dann <code>sudo docker compose up -d</code>.</td></tr>
+<tr><td>„no space left on device“</td><td><code>sudo docker image prune -f</code> und <code>sudo docker builder prune -f</code> geben Platz frei. Beide lassen die Datenbank unberührt.</td></tr>
+<tr><td>„permission denied“ in einem Protokoll oder die Verwaltungsseite lädt nicht</td><td>Dateien sind nicht lesbar. <code>sudo chmod -R a+rX Backend Shared Infrastructure Builds</code>, dann <code>sudo docker compose up -d --build --force-recreate</code>.</td></tr>
+<tr><td>Spiel: „Der Server ist nicht erreichbar.“</td><td>Adresse in den Einstellungen prüfen. Voreingestellt ist <code>http://localhost:8080</code>, also der eigene PC.</td></tr>
+<tr><td>„Zu viele Anfragen“ oder „Zu viele Versuche“</td><td>Je Internetadresse sind 20 Anmeldungen in der Minute erlaubt. Eine Minute warten. Spielen viele hinter einem Anschluss, etwa in einer Schule, erhöhe <code>RATE_LIMIT_AUTH</code> und <code>CONNECTIONS_PER_ADDRESS</code>.</td></tr>
+</tbody></table>
+
+<h2 id="anhang">12&ensp;Anhang: alle Werte in .env</h2>
+<p>Nach jeder Änderung <code>sudo docker compose up -d</code> ausführen.</p>
+<table>
+<thead><tr><th style="width:39%">Name</th><th style="width:19%">Voreinstellung</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><code>POSTGRES_PASSWORD</code></td><td>zufällig</td><td>Passwort der Datenbank. Gilt ab dem ersten Start und darf danach nicht mehr geändert werden.</td></tr>
+<tr><td><code>REDIS_PASSWORD</code></td><td>zufällig</td><td>Passwort für Redis. Darf geändert werden.</td></tr>
+<tr><td><code>JWT_SECRET</code></td><td>zufällig</td><td>Unterschreibt Anmeldungen, mindestens 32 Zeichen. Ein neuer Wert meldet alle ab, auch Gäste.</td></tr>
+<tr><td><code>ADMIN_USERNAME</code><br><code>ADMIN_PASSWORD</code></td><td><code>admin</code><br>zufällig</td><td>Verwaltungskonto, siehe Kapitel 7. Leeres Passwort: Es wird kein Konto angelegt; ein vorhandenes bleibt unverändert.</td></tr>
+<tr><td><code>HTTP_PORT</code><br><code>HTTPS_PORT</code></td><td><code>8080</code><br><code>8443</code></td><td>Ports auf dem Server. Im Internet 80 und 443, sonst gibt es kein Zertifikat.</td></tr>
+<tr><td><code>DOMAIN</code></td><td><code>localhost</code></td><td>Name, für den HTTPS gilt.</td></tr>
+<tr><td><code>HTTP_MODE</code></td><td><code>open</code></td><td><code>open</code>: HTTP und HTTPS nebeneinander, für das Heimnetz. <code>redirect</code>: nur HTTPS, für das Internet.</td></tr>
+<tr><td><code>RATE_LIMIT_AUTH</code></td><td><code>20</code></td><td>Anmeldungen je Minute und Adresse.</td></tr>
+<tr><td><code>RATE_LIMIT_API</code></td><td><code>300</code></td><td>Alle Anfragen je Minute und Adresse.</td></tr>
+<tr><td><code>CONNECTIONS_PER_ADDRESS</code></td><td><code>40</code></td><td>Gleichzeitige Spielverbindungen je Adresse.</td></tr>
+<tr><td><code>RECONNECT_GRACE_SECONDS</code></td><td><code>60</code></td><td>So lange darf ein Spieler in einer Partie mit Uhr getrennt sein, bevor er verliert.</td></tr>
+</tbody></table>
+
+</body>
+</html>
