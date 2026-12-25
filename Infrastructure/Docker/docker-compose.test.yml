@@ -1,0 +1,7 @@
+# Nur fuer Tools/test-integration.ps1: fluechtige Datenbank im Arbeitsspeicher.
+services:
+  postgres:
+    volumes: !override
+      - ./Infrastructure/Database/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    tmpfs: [/var/lib/postgresql]
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "fsync=off", "-c", "full_page_writes=off"]

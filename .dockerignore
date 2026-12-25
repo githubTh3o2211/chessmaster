@@ -1,0 +1,8 @@
+**
+!Directory.Build.props
+!nuget.config
+!Backend
+!Shared
+**/bin
+**/obj
+**/*.meta

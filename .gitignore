@@ -1,0 +1,28 @@
+# Caches, Werkzeuge, Artefakte
+/.cache/
+/Tools/bin/
+/artifacts/
+/Builds/
+/Logs/*
+!/Logs/.gitkeep
+/AI/Stockfish/bin/
+.env
+*.user
+.vs/
+.idea/
+node_modules/
+__pycache__/
+
+# Unity
+/Client/UnityProject/[Ll]ibrary/
+/Client/UnityProject/[Tt]emp/
+/Client/UnityProject/[Oo]bj/
+/Client/UnityProject/[Bb]uild*/
+/Client/UnityProject/[Ll]ogs/
+/Client/UnityProject/[Uu]ser[Ss]ettings/
+/Client/UnityProject/UserData/
+/Client/UnityProject/*.csproj
+/Client/UnityProject/*.sln
+/Client/UnityProject/*.slnx
+/Client/UnityProject/Assets/StreamingAssets/Stockfish/
+/Client/UnityProject/Assets/StreamingAssets/Stockfish.meta

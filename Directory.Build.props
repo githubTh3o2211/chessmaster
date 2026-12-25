@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Saemtliche bin/obj-Ausgaben landen zentral, damit Unity die Shared-Ordner sauber importiert. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <Company>ChessMaster</Company>
+    <Version>1.0.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NuGetAudit>true</NuGetAudit>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,7 @@
+{
+  "name": "com.chessmaster.lan",
+  "version": "1.0.0",
+  "displayName": "ChessMaster Lan",
+  "description": "mDNS/DNS-SD und LAN-Host",
+  "unity": "6000.0"
+}

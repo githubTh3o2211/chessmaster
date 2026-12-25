@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChessMaster – Verwaltung</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header><h1>ChessMaster</h1><p>Verwaltung</p><button id="logout" hidden>Abmelden</button></header>
+<main>
+  <form id="login">
+    <h2>Anmelden</h2>
+    <label>Benutzername <input name="username" autocomplete="username" required></label>
+    <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Anmelden</button>
+    <p class="error" role="alert"></p>
+  </form>
+  <div id="content" hidden>
+    <dl id="numbers"></dl>
+    <section>
+      <h2>Konten</h2>
+      <label class="search">Name suchen <input id="query" type="search"></label>
+      <div class="scroll"><table><thead><tr><th>Name</th><th class="n">Gewertete Partien</th><th>Angelegt</th><th>Zuletzt aktiv</th><th></th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+    <section>
+      <h2>Letzte Partien</h2>
+      <div class="scroll"><table><thead><tr><th>Weiß</th><th>Schwarz</th><th>Ergebnis</th><th>Ende durch</th><th>Art</th><th class="n">Halbzüge</th><th>Beendet</th></tr></thead><tbody id="games"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+@import url("unity-theme://default");
+@import url("project://database/Assets/ChessMaster/UI/Main.uss");
+VisualElement {}

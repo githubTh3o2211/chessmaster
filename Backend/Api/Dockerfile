@@ -1,0 +1,22 @@
+# Build-Kontext ist die Projektwurzel, siehe docker-compose.yml.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY Directory.Build.props nuget.config ./
+COPY Backend/Directory.Build.props Backend/
+COPY Backend/Data/*.csproj Backend/Data/
+COPY Backend/Api/*.csproj Backend/Api/
+COPY Shared/ChessCore/*.csproj Shared/ChessCore/
+COPY Shared/Protocol/*.csproj Shared/Protocol/
+COPY Shared/GameServer/*.csproj Shared/GameServer/
+RUN --mount=type=cache,id=chessmaster-nuget,sharing=locked,target=/root/.nuget/packages dotnet restore Backend/Api
+COPY Shared Shared
+COPY Backend Backend
+RUN --mount=type=cache,id=chessmaster-nuget,sharing=locked,target=/root/.nuget/packages dotnet publish Backend/Api -c Release --no-restore -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 CMD ["dotnet", "ChessMaster.Api.dll", "--healthcheck"]
+ENTRYPOINT ["dotnet", "ChessMaster.Api.dll"]

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <ProjectReference Include="..\Data\ChessMaster.Data.csproj" />
+  </ItemGroup>
+</Project>

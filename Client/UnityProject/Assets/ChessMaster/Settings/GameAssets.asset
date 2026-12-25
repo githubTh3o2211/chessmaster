@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6c9240b14cd7864ba02897ed716ebaa, type: 3}
+  m_Name: GameAssets
+  m_EditorClassIdentifier: ChessMaster.Client::ChessMaster.Client.GameAssets
+  Themes:
+  - Id: classic
+    DisplayName: Klassisch
+    DefaultPieceSet: Staunton
+    Light: {fileID: 2100000, guid: 059fe27b9b5368b46b6f4ca69b9b9c6e, type: 2}
+    Dark: {fileID: 2100000, guid: 3b16bcd2255d38b4191e773e54415fed, type: 2}
+    Frame: {fileID: 2100000, guid: d3e577e2455a52641986234bca16a657, type: 2}
+    Inlay: {fileID: 2100000, guid: 35b22400235ce5d4e9b22cd4b20d950b, type: 2}
+    Ground: {fileID: 2100000, guid: 9f1e8c079502289469f5cad426716b78, type: 2}
+    WhitePiece: {fileID: 2100000, guid: fbcc746665627a547b98b8b72a9751a9, type: 2}
+    BlackPiece: {fileID: 2100000, guid: 511b1b0f637119745969a727cc9a048b, type: 2}
+    Coordinates: {fileID: 2100000, guid: 6a11fb0b6f44e0445acac304f7982609, type: 2}
+    Background: {r: 0.0627451, g: 0.12941177, b: 0.10980392, a: 1}
+    KeyLight: {r: 1, g: 0.9137255, b: 0.8, a: 1}
+    Sky: {r: 0.49411765, g: 0.54901963, b: 0.5803922, a: 1}
+    Equator: {r: 0.36862746, g: 0.3372549, b: 0.29803923, a: 1}
+    GroundAmbient: {r: 0.16470589, g: 0.14117648, b: 0.1254902, a: 1}
+    LastMove: {r: 0.95, g: 0.72, b: 0.2, a: 0.55}
+    Select: {r: 0.3, g: 0.72, b: 0.42, a: 0.9}
+    KeyIntensity: 2.1
+    Reflection: 0.75
+  - Id: modern
+    DisplayName: Modern
+    DefaultPieceSet: Modern
+    Light: {fileID: 2100000, guid: 8058463c1dbc73642af4ebeb28848702, type: 2}
+    Dark: {fileID: 2100000, guid: 8746be49d012901428a031d6572dad8b, type: 2}
+    Frame: {fileID: 2100000, guid: a76ad2ec8babfe24bacea87f154dd22b, type: 2}
+    Inlay: {fileID: 2100000, guid: f9165e74617a8524394c9e80d70c336d, type: 2}
+    Ground: {fileID: 2100000, guid: 435331d1795ca214691894bde99b2be6, type: 2}
+    WhitePiece: {fileID: 2100000, guid: 5fe576205404e5b4ea53be4161295be3, type: 2}
+    BlackPiece: {fileID: 2100000, guid: 6ee34acb20b32ae4bafd6f48883b74c7, type: 2}
+    Coordinates: {fileID: 2100000, guid: 157af0d4b4aa3ae4e983b4c2fb5b35ad, type: 2}
+    Background: {r: 0.05490196, g: 0.06666667, b: 0.08627451, a: 1}
+    KeyLight: {r: 0.9019608, g: 0.9411765, b: 1, a: 1}
+    Sky: {r: 0.4627451, g: 0.5254902, b: 0.6039216, a: 1}
+    Equator: {r: 0.2901961, g: 0.32156864, b: 0.3764706, a: 1}
+    GroundAmbient: {r: 0.1254902, g: 0.14117648, b: 0.17254902, a: 1}
+    LastMove: {r: 0.25, g: 0.72, b: 0.85, a: 0.5}
+    Select: {r: 0.35, g: 0.88, b: 0.95, a: 0.9}
+    KeyIntensity: 1.9
+    Reflection: 0.8
+  - Id: minimal
+    DisplayName: Minimalistisch
+    DefaultPieceSet: Modern
+    Light: {fileID: 2100000, guid: 009770eff903ce744848bcde2c19c3af, type: 2}
+    Dark: {fileID: 2100000, guid: bff5aef9a9e827b41b4647584ad7e56a, type: 2}
+    Frame: {fileID: 2100000, guid: 7123b09e8ef5ebd479dce23769c72f2a, type: 2}
+    Inlay: {fileID: 2100000, guid: 2679dd353815c4c49a095c221c46fa07, type: 2}
+    Ground: {fileID: 2100000, guid: 5e32557753a7fb14c81f833feecf6704, type: 2}
+    WhitePiece: {fileID: 2100000, guid: 2606abc01d1fc6e43be5356a5d4abd75, type: 2}
+    BlackPiece: {fileID: 2100000, guid: 6c2a02a51127e65479485e9bec0d617c, type: 2}
+    Coordinates: {fileID: 2100000, guid: 5791bbcda10f8744a8061bf596371b44, type: 2}
+    Background: {r: 0.79607844, g: 0.8352941, b: 0.8156863, a: 1}
+    KeyLight: {r: 1, g: 0.99215686, b: 0.972549, a: 1}
+    Sky: {r: 0.7254902, g: 0.7647059, b: 0.7764706, a: 1}
+    Equator: {r: 0.62352943, g: 0.64705884, b: 0.63529414, a: 1}
+    GroundAmbient: {r: 0.49411765, g: 0.5137255, b: 0.49803922, a: 1}
+    LastMove: {r: 0.96, g: 0.74, b: 0.28, a: 0.6}
+    Select: {r: 0.16, g: 0.55, b: 0.44, a: 0.9}
+    KeyIntensity: 1.5
+    Reflection: 0.7
+  PieceSets:
+  - Id: Staunton
+    Meshes:
+    - {fileID: -2432090755550338912, guid: a73447b2a9325fa4daefa894f8bf2bc6, type: 3}
+    - {fileID: -2432090755550338912, guid: 75ab1a91b1513054e94cc074cee65b90, type: 3}
+    - {fileID: -2432090755550338912, guid: 26020d03289a07f40b2d7f8a0dd70eea, type: 3}
+    - {fileID: -2432090755550338912, guid: ac16797cfe7e1b044b74cd47a7596773, type: 3}
+    - {fileID: -2432090755550338912, guid: 05b405eaa4afb434c9db909610407b06, type: 3}
+    - {fileID: -2432090755550338912, guid: 807a985b72dd0264e85e449423bfe094, type: 3}
+  - Id: Modern
+    Meshes:
+    - {fileID: -2432090755550338912, guid: caedb29570024ee468a67e200428387c, type: 3}
+    - {fileID: -2432090755550338912, guid: 1ef66f4848d80034ea2f8b30e49746e9, type: 3}
+    - {fileID: -2432090755550338912, guid: 46e21a36e9f10d64bac080b285b37e05, type: 3}
+    - {fileID: -2432090755550338912, guid: 830316768a6cbd34b9a41f6de08c291d, type: 3}
+    - {fileID: -2432090755550338912, guid: 9553247ff739a3d46aa5e06c9013f961, type: 3}
+    - {fileID: -2432090755550338912, guid: 637f5c74ba676594ebf90822b4010f8a, type: 3}
+  Dot: {fileID: 2100000, guid: e95ca69d7c1b9984991825858bec677d, type: 2}
+  Ring: {fileID: 2100000, guid: e9c2592be2c04584785d1e97f8525094, type: 2}
+  SquareMark: {fileID: 2100000, guid: 0d3610e27a608e54184d18b4a1b17287, type: 2}
+  FrameMark: {fileID: 2100000, guid: 109a86c047a05ba4a8fc0b1129c15097, type: 2}
+  Glow: {fileID: 2100000, guid: df79c10d87b33e946a3a0758e117760a, type: 2}
+  Arrow: {fileID: 2100000, guid: 567db315e01f68342bca12b020504b52, type: 2}
+  Icon2D: {fileID: 2100000, guid: 858cf5d3f9280ee4f908f7a48ee638a6, type: 2}
+  WhiteIcons:
+  - {fileID: 2800000, guid: 517f33b24e7e95d44b7e778a821c60b6, type: 3}
+  - {fileID: 2800000, guid: c23cf8f936427af41a678c16203565c0, type: 3}
+  - {fileID: 2800000, guid: 08f170b84ea849e40aab897174a1aa2d, type: 3}
+  - {fileID: 2800000, guid: d5b360397ebac2045b607484cad33a7e, type: 3}
+  - {fileID: 2800000, guid: d8655a93020a55b4887d39d734337c7d, type: 3}
+  - {fileID: 2800000, guid: fd3b9df9ca6fba746ad4cf58e091e10a, type: 3}
+  BlackIcons:
+  - {fileID: 2800000, guid: e3922cc5d1f3da9428ba8ffad89c2fba, type: 3}
+  - {fileID: 2800000, guid: 2605d5a57d7e6b647914547b884d2f8e, type: 3}
+  - {fileID: 2800000, guid: 8b98dee30a12f21468fcbbde0e7a6583, type: 3}
+  - {fileID: 2800000, guid: 5790a1f512df0f042b62fd6adf4fd27f, type: 3}
+  - {fileID: 2800000, guid: 81e4889dc3bf1d54083847456f78df8d, type: 3}
+  - {fileID: 2800000, guid: d544adca64c027f409cfe7e7e2b53c50, type: 3}
+  Sounds:
+  - {fileID: 8300000, guid: 622cde14792b94f438ec568cf6f6154e, type: 3}
+  - {fileID: 8300000, guid: 9868dfa4996384043933fbd9fe9d5a79, type: 3}
+  - {fileID: 8300000, guid: f43ca7df867046d4d80b18656b00132d, type: 3}
+  - {fileID: 8300000, guid: 85c5ae6345532184ab0c1d9adabf9b40, type: 3}
+  - {fileID: 8300000, guid: c05bc1c093226894a9b49bc083e87989, type: 3}
+  - {fileID: 8300000, guid: a8490d8c3aa8bb44b809bdffec5a370a, type: 3}
+  - {fileID: 8300000, guid: b80d66f9b773dec4382470e15ca6e69e, type: 3}
+  - {fileID: 8300000, guid: 2fba57db1603aa245b444dfab553c763, type: 3}
+  - {fileID: 8300000, guid: 3a5c8820edbfbbc4c854378ed09ea089, type: 3}
+  - {fileID: 8300000, guid: b416f80ee95284247b0121aa33b3eb8d, type: 3}
+  - {fileID: 8300000, guid: 732e8bf21537efc42ae181a804c0bcbe, type: 3}
+  - {fileID: 8300000, guid: 35cc956124e8eaf4e80911d1b4500d0f, type: 3}
+  Volume: {fileID: 11400000, guid: def934d9b94fa5b46ac52718824d8e82, type: 2}
+  Reflection: {fileID: 8900000, guid: b7f6649fbc9caf0429df6d8b0f362ee3, type: 3}

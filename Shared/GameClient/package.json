@@ -1,0 +1,7 @@
+{
+  "name": "com.chessmaster.gameclient",
+  "version": "1.0.0",
+  "displayName": "ChessMaster GameClient",
+  "description": "Netzwerk-Client und Partiezustand",
+  "unity": "6000.0"
+}

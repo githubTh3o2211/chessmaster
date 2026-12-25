@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "com.chessmaster.chesscore": "file:../../../Shared/ChessCore",
+    "com.chessmaster.chessai": "file:../../../Shared/ChessAI",
+    "com.chessmaster.protocol": "file:../../../Shared/Protocol",
+    "com.chessmaster.gameserver": "file:../../../Shared/GameServer",
+    "com.chessmaster.gameclient": "file:../../../Shared/GameClient",
+    "com.chessmaster.lan": "file:../../../Shared/Lan",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.render-pipelines.universal": "17.3.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  }
+}

@@ -1,0 +1,68 @@
+{
+	admin off
+	# HTTP bleibt absichtlich erreichbar: Browser koennen LAN-Partien nur von http-Seiten aus beitreten.
+	auto_https disable_redirects
+	servers {
+		timeouts {
+			read_header 10s
+		}
+	}
+}
+
+(app) {
+	encode zstd gzip {
+		match {
+			header Content-Type application/json*
+			header Content-Type text/*
+			header Content-Type application/javascript*
+			header Content-Type application/wasm*
+		}
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle /admin* {
+		reverse_proxy api:8080
+	}
+	handle /ws {
+		reverse_proxy multiplayer:8080 {
+			stream_close_delay 30s
+		}
+	}
+	handle {
+		root * /srv/game
+		# Unity liefert vorkomprimierte Dateien aus.
+		@gz path *.gz
+		header @gz Content-Encoding gzip
+		@wasm path *.wasm *.wasm.gz *.wasm.unityweb
+		header @wasm Content-Type application/wasm
+		@js path *.js.gz
+		header @js Content-Type application/javascript
+		@data path *.data.gz
+		header @data Content-Type application/octet-stream
+		# Dateinamen in Build/ enthalten einen Hash des Inhalts.
+		@build path /Build/*
+		header @build Cache-Control "public, max-age=31536000, immutable"
+		@page path / /index.html
+		header @page Cache-Control no-cache
+		file_server
+	}
+}
+
+http:// {
+	import app
+}
+
+https://{$DOMAIN:localhost} {
+	import app
+}
+
+:2020 {
+	respond "ok"
+}

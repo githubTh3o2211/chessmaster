@@ -1,0 +1,7 @@
+{
+  "name": "com.chessmaster.gameserver",
+  "version": "1.0.0",
+  "displayName": "ChessMaster GameServer",
+  "description": "Autoritativer Spielserver-Kern",
+  "unity": "6000.0"
+}

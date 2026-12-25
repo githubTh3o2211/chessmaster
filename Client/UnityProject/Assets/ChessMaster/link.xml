@@ -1,0 +1,6 @@
+<linker>
+  <assembly fullname="ChessMaster.Protocol" preserve="all"/>
+  <assembly fullname="ChessMaster.Client">
+    <namespace fullname="ChessMaster.Client.Data" preserve="all"/>
+  </assembly>
+</linker>

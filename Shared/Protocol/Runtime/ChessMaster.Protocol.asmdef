@@ -1,0 +1,7 @@
+{
+  "name": "ChessMaster.Protocol",
+  "rootNamespace": "ChessMaster.Protocol",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

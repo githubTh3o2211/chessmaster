@@ -1,0 +1,31 @@
+:root { --cloth: #10211c; --panel: #172d26; --line: #35564a; --text: #efeadb; --muted: #a9bab0; --brass: #d9a441; --danger: #e08468; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--cloth); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: baseline; gap: 12px; padding: 20px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); }
+header p { margin: 0; color: var(--muted); }
+header button { margin-left: auto; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 20px; margin: 0 0 12px; }
+main { padding: 24px clamp(16px, 4vw, 48px) 64px; }
+section { margin-top: 40px; }
+button { font: inherit; min-height: 36px; padding: 4px 14px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+input { font: inherit; color: var(--text); background: var(--cloth); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+label { display: block; color: var(--muted); }
+#login { max-width: 360px; margin: 8vh auto; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 14px; }
+#login button { background: var(--brass); border-color: var(--brass); color: #1b1508; font-weight: 600; min-height: 44px; }
+.error { color: var(--danger); margin: 0; }
+.error:empty { display: none; }
+dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; font-size: 28px; font-variant-numeric: tabular-nums; }
+dl div { display: flex; flex-direction: column-reverse; }
+.search { max-width: 320px; margin-bottom: 12px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; }
+th { text-align: left; font-weight: 400; color: var(--muted); }
+th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.n { text-align: right; font-variant-numeric: tabular-nums; }
+.banned { color: var(--danger); }

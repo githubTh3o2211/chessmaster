@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>ChessMaster.Lan</AssemblyName>
+    <RootNamespace>ChessMaster.Lan</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChessCore\ChessMaster.ChessCore.csproj" />
+    <ProjectReference Include="..\Protocol\ChessMaster.Protocol.csproj" />
+    <ProjectReference Include="..\GameServer\ChessMaster.GameServer.csproj" />
+  </ItemGroup>
+</Project>

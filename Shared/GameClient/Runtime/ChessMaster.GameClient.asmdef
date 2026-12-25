@@ -1,0 +1,7 @@
+{
+  "name": "ChessMaster.GameClient",
+  "rootNamespace": "ChessMaster.GameClient",
+  "references": ["ChessMaster.ChessCore","ChessMaster.Protocol"],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

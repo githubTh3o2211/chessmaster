@@ -1,0 +1,6 @@
+{
+  "name": "ChessMaster.Editor",
+  "rootNamespace": "ChessMaster.EditorTools",
+  "references": ["ChessMaster.Client", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Editor"],
+  "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.cs text diff=csharp
+*.unity text merge=unityyamlmerge
+*.asset text merge=unityyamlmerge
+*.meta text
+*.png binary
+*.wav binary
+*.ttf binary
+*.fbx binary
+*.wasm binary

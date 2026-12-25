@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>9.0</LangVersion></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\Lan\ChessMaster.Lan.csproj" />
+    <ProjectReference Include="..\..\Shared\GameClient\ChessMaster.GameClient.csproj" />
+  </ItemGroup>
+</Project>

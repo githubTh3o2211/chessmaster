@@ -1,0 +1,7 @@
+{
+  "name": "ChessMaster.Client",
+  "rootNamespace": "ChessMaster.Client",
+  "references": ["ChessMaster.ChessCore","ChessMaster.ChessAI","ChessMaster.Protocol","ChessMaster.GameServer","ChessMaster.GameClient","ChessMaster.Lan",
+    "Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],
+  "autoReferenced": true
+}

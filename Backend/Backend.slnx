@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Api/ChessMaster.Api.csproj" />
+  <Project Path="Data/ChessMaster.Data.csproj" />
+  <Project Path="Matchmaking/ChessMaster.Matchmaking.csproj" />
+  <Project Path="Multiplayer/ChessMaster.Multiplayer.csproj" />
+</Solution>

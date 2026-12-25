@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>ChessMaster.ChessAI</AssemblyName>
+    <RootNamespace>ChessMaster.ChessAI</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChessCore\ChessMaster.ChessCore.csproj" />
+  </ItemGroup>
+</Project>

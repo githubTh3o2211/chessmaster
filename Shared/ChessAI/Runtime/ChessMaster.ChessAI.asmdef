@@ -1,0 +1,7 @@
+{
+  "name": "ChessMaster.ChessAI",
+  "rootNamespace": "ChessMaster.ChessAI",
+  "references": ["ChessMaster.ChessCore"],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

@@ -1,0 +1,135 @@
+# Start:  copy .env.example .env   (Geheimnisse eintragen, siehe Documentation/DOCKER.md)
+#         docker compose up -d
+name: chessmaster
+
+x-service: &service
+  restart: unless-stopped
+  networks: [internal]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+x-connections: &connections
+  ConnectionStrings__Postgres: "Host=postgres;Database=chessmaster;Username=chessmaster;Password=${POSTGRES_PASSWORD:?In .env eintragen};GSS Encryption Mode=Disable"
+  ConnectionStrings__Redis: "redis:6379,password=${REDIS_PASSWORD:?In .env eintragen}"
+  Jwt__Secret: "${JWT_SECRET:?In .env eintragen}"
+  Logging__LogLevel__Microsoft.AspNetCore: Warning
+  Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    networks: [internal]
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_USER: chessmaster
+      POSTGRES_DB: chessmaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?In .env eintragen}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./Infrastructure/Database/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chessmaster -d chessmaster -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 900s # das erste Anlegen der Datenbank kann auf ausgelasteten Festplatten Minuten dauern
+
+  redis:
+    image: redis:8.12.0-alpine
+    restart: unless-stopped
+    networks: [internal]
+    command: ["sh", "-c", "exec redis-server /etc/redis.conf --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?In .env eintragen}
+    volumes:
+      - redis:/data
+      - ./Infrastructure/Config/redis.conf:/etc/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *service
+    image: chessmaster/api
+    build: { context: ., dockerfile: Backend/Api/Dockerfile }
+    restart: "no"
+    command: ["--migrate"]
+    healthcheck: { disable: true }
+    environment:
+      <<: *connections
+      Admin__Username: ${ADMIN_USERNAME:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *service
+    image: chessmaster/api
+    build: { context: ., dockerfile: Backend/Api/Dockerfile }
+    environment:
+      <<: *connections
+      RateLimits__AuthPerMinute: ${RATE_LIMIT_AUTH:-20}
+      RateLimits__ApiPerMinute: ${RATE_LIMIT_API:-300}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  multiplayer:
+    <<: *service
+    image: chessmaster/multiplayer
+    build: { context: ., dockerfile: Backend/Multiplayer/Dockerfile }
+    stop_grace_period: 20s
+    environment:
+      <<: *connections
+      Hub__ReconnectGraceSeconds: ${RECONNECT_GRACE_SECONDS:-60}
+      Hub__ConnectionsPerAddress: ${CONNECTIONS_PER_ADDRESS:-40}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  matchmaking:
+    <<: *service
+    image: chessmaster/matchmaking
+    build: { context: ., dockerfile: Backend/Matchmaking/Dockerfile }
+    environment:
+      ConnectionStrings__Redis: "redis:6379,password=${REDIS_PASSWORD:?In .env eintragen}"
+    depends_on:
+      redis: { condition: service_healthy }
+
+  gateway:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    networks: [internal, public]
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Infrastructure/Config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Builds/WebGL:/srv/game:ro
+      - caddy:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      api: { condition: service_healthy }
+      multiplayer: { condition: service_healthy }
+
+networks:
+  internal: { internal: true }
+  public: {}
+
+# Benannte Volumes liegen im Datenspeicher von Docker Desktop (hier auf F:, siehe DOCKER.md).
+volumes:
+  postgres:
+  redis:
+  caddy:

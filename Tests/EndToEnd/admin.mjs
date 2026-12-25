@@ -1,0 +1,28 @@
+// Prueft die Verwaltungsseite im laufenden Stack: Anmeldung, Zahlen, Suche, falsches Passwort.
+import { readFileSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+const root = resolve(import.meta.dirname, '../..');
+const env = Object.fromEntries(readFileSync(resolve(root, '.env'), 'utf8').split(/\r?\n/).filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+const base = `http://localhost:${env.HTTP_PORT || 8080}`;
+const browser = await chromium.launch({ channel: 'chrome' });
+const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => m.type() === 'error' && !/40[13]/.test(m.text()) && errors.push(m.text()));
+const check = (ok, what) => { console.log((ok ? 'OK      ' : 'FEHLER  ') + what); if (!ok) process.exitCode = 1; };
+await page.goto(base + '/admin/');
+await page.fill('[name=username]', env.ADMIN_USERNAME); await page.fill('[name=password]', 'falsches-passwort'); await page.click('#login button');
+await page.waitForFunction(() => document.querySelector('.error').textContent);
+check((await page.textContent('.error')).includes('stimmt nicht'), 'falsches Passwort wird erklaert');
+await page.fill('[name=username]', env.ADMIN_USERNAME); await page.fill('[name=password]', env.ADMIN_PASSWORD); await page.click('#login button');
+await page.waitForSelector('#content:not([hidden])');
+check((await page.textContent('#users')).includes(env.ADMIN_USERNAME), 'Konten sichtbar');
+check(/^\d+$/.test(await page.textContent('#numbers dd')), 'Kennzahlen des Spielservers sichtbar');
+await page.fill('#query', 'gibtesnicht'); await page.waitForFunction(() => document.querySelectorAll('#users tr').length === 0);
+await page.fill('#query', ''); await page.waitForFunction(() => document.querySelectorAll('#users tr').length > 0);
+check(true, 'Suche filtert');
+mkdirSync(resolve(root, 'Logs/screenshots'), { recursive: true });
+await page.screenshot({ path: resolve(root, 'Logs/screenshots/20-verwaltung.png') });
+check(errors.length === 0, 'keine Skriptfehler ' + errors.join(' | '));
+await browser.close();
