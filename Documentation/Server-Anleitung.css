@@ -1,0 +1,70 @@
+/* Druckbild von Server-Anleitung.html. Schriften kommen aus dem Unity-Projekt, nichts wird aus dem Netz geladen. */
+@font-face { font-family: Barlow; font-weight: 400; src: url("../Client/UnityProject/Assets/ChessMaster/Art/Fonts/Barlow-Regular.ttf"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url("../Client/UnityProject/Assets/ChessMaster/Art/Fonts/Barlow-SemiBold.ttf"); }
+@font-face { font-family: Marcellus; src: url("../Client/UnityProject/Assets/ChessMaster/Art/Fonts/Marcellus-Regular.ttf"); }
+
+:root { --ink: #1d2421; --soft: #56625c; --line: #cfd6d1; --green: #1f5141; --tint: #f3f6f4; --warn: #9a3412; --warn-tint: #fdf3ec; }
+
+@page {
+  size: A4; margin: 20mm 20mm 22mm;
+  @bottom-left { content: "ChessMaster · Server-Anleitung"; font: 8.5pt Barlow; color: #56625c; }
+  @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8.5pt Barlow; color: #56625c; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 10.5pt/1.48 Barlow, sans-serif; color: var(--ink); hyphens: manual; }
+p, ul, ol, pre, table, figure, .note { margin: 0 0 3mm; }
+p, li { orphans: 3; widows: 3; }
+a { color: var(--green); }
+strong { font-weight: 600; }
+
+h1, h2 { font-family: Marcellus, serif; font-weight: 400; color: var(--green); }
+h1 { font-size: 27pt; line-height: 1.1; margin: 0 0 3mm; }
+h2 { font-size: 19pt; line-height: 1.2; margin: 10mm 0 3.5mm; padding-bottom: 1.5mm; border-bottom: .4mm solid var(--green); }
+h3 { font-size: 12pt; font-weight: 600; line-height: 1.3; margin: 5.5mm 0 1.5mm; }
+h1, h2, h3, .where { break-after: avoid; }
+/* Ein einleitender Satz bleibt bei dem, was er einleitet. */
+p:has(+ .where), p:has(+ pre), p:has(+ table), p:has(+ ol), p:has(+ ul), p:has(+ figure) { break-after: avoid; }
+h2.page { break-before: page; margin-top: 0; }
+
+.lead { font-size: 12.5pt; line-height: 1.45; color: var(--soft); margin-bottom: 6mm; }
+ul, ol { padding-left: 5.5mm; break-inside: avoid; }
+li { margin-bottom: 1mm; }
+
+/* Befehle: .where nennt den Rechner, auf dem sie eingegeben werden. */
+.where { font-size: 8.5pt; font-weight: 600; color: var(--green); margin: 0 0 .8mm; }
+.where.pc { color: #7a4a00; }
+code, pre { font-family: Consolas, "DejaVu Sans Mono", monospace; font-variant-ligatures: none; }
+code { font-size: 9.6pt; background: var(--tint); padding: 0 .8mm; border-radius: .6mm; overflow-wrap: anywhere; }
+code span { white-space: nowrap; }
+pre { font-size: 9pt; line-height: 1.45; background: var(--tint); border: .25mm solid var(--line); border-radius: 1mm; padding: 2.4mm 3mm; white-space: pre; break-inside: avoid; }
+pre.out { background: #fff; color: var(--soft); }
+
+.note { border: .25mm solid var(--line); border-radius: 1mm; padding: 2.6mm 3.5mm; break-inside: avoid; }
+.note.warn { border-color: #e2b89c; background: var(--warn-tint); }
+.note.warn > strong:first-child { color: var(--warn); }
+.note > :last-child { margin-bottom: 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 9.8pt; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 3mm 1.6mm 0; border-bottom: .25mm solid var(--line); }
+th { font-weight: 600; color: var(--green); border-bottom-color: var(--green); }
+thead { display: table-header-group; }
+tr, table.keep { break-inside: avoid; }
+td p, td ul { margin-bottom: 1mm; }
+td:last-child, th:last-child { padding-right: 0; }
+
+nav ol { list-style: none; padding: 0; margin: 0; }
+nav li { margin: 0; }
+nav a { display: flex; align-items: baseline; gap: 2mm; color: inherit; text-decoration: none; line-height: 1.35; padding: .3mm 0; }
+nav a::after { content: attr(data-page); order: 3; min-width: 6mm; text-align: right; font-variant-numeric: tabular-nums; }
+nav i { flex: 1; border-bottom: .25mm solid var(--line); }
+nav .sub a { padding-left: 7mm; font-size: 9.6pt; color: var(--soft); padding-top: .2mm; padding-bottom: .2mm; }
+nav .main a { font-weight: 600; padding-top: 1.3mm; }
+
+.plan { display: grid; grid-template-columns: 1fr 8mm 1.1fr 8mm 1.1fr 8mm 1fr; align-items: center; text-align: center; font-size: 9.2pt; line-height: 1.3; break-inside: avoid; }
+.plan div { border: .3mm solid var(--line); border-radius: 1mm; padding: 2mm 1.5mm; }
+.plan div + div { margin-top: 1.5mm; }
+.plan .gate { border-color: var(--green); background: var(--tint); }
+.plan span { color: var(--soft); font-size: 12pt; }
+.plan small { display: block; color: var(--soft); font-size: 8.4pt; }

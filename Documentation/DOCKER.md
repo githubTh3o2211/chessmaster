@@ -20,7 +20,7 @@ Capabilities und mit schreibgeschütztem Dateisystem.
 ```powershell
 docker compose up -d                 # starten
 docker compose up -d --build         # nach Änderungen am Backend
-docker compose ps                    # Zustand
+docker compose ps -a                 # Zustand
 docker compose logs -f multiplayer   # Protokoll
 docker compose down                  # anhalten, Daten bleiben
 ```
@@ -54,11 +54,15 @@ docker compose exec -T postgres pg_dump -U chessmaster -Fc -f /tmp/chess.dump ch
 docker compose cp postgres:/tmp/chess.dump .\chess.dump
 ```
 
-Zurückspielen:
+Unter Linux erledigt das `sudo sh Tools/backup.sh`, mit Aufbewahrung für 14 Tage.
+
+Zurückspielen ersetzt die ganze Datenbank:
 
 ```powershell
-docker compose stop api multiplayer
+docker compose stop gateway api multiplayer matchmaking
 docker compose cp .\chess.dump postgres:/tmp/chess.dump
-docker compose exec -T postgres pg_restore -U chessmaster -d chessmaster --clean --if-exists /tmp/chess.dump
+docker compose exec -T postgres dropdb -U chessmaster --force chessmaster
+docker compose exec -T postgres createdb -U chessmaster chessmaster
+docker compose exec -T postgres pg_restore -U chessmaster -d chessmaster --exit-on-error /tmp/chess.dump
 docker compose up -d
 ```

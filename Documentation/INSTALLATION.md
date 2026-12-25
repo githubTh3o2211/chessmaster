@@ -20,15 +20,17 @@ sie auf das Benutzerprofil aus. Ein anderer Ort lässt sich mit `--userdata=F:\P
 
 ## Eigener Server
 
-Voraussetzung ist Docker mit Compose.
+Ausführlich, auch ohne Vorwissen zu Docker: [Server-Anleitung.pdf](Server-Anleitung.pdf). Hier die Kurzfassung.
+
+Voraussetzung ist Docker mit Compose. `Builds/WebGL` muss vorhanden sein, sonst gibt es keine Browser-Version.
 
 ```powershell
 .\Tools\new-env.ps1
 docker compose up -d --build
-docker compose ps          # alle Dienste "healthy", migrate "exited (0)"
+docker compose ps -a       # alle Dienste "healthy", migrate "Exited (0)"
 ```
 
-Unter Linux stattdessen `.env.example` nach `.env` kopieren und die Geheimnisse mit `openssl rand -hex 32` füllen.
+Unter Linux legt `sh Tools/new-env.sh` die `.env` an.
 
 Die Desktop-Version verbindet sich mit `http://localhost:8080`. Andere Rechner tragen unter **Einstellungen → Server** die Adresse
 des Servers ein, etwa `http://192.168.1.10:8080`.
@@ -36,10 +38,19 @@ des Servers ein, etwa `http://192.168.1.10:8080`.
 ### Im Internet betreiben
 
 1. DNS-Eintrag auf den Server zeigen lassen, Ports 80 und 443 freigeben.
-2. In `.env` setzen: `DOMAIN=schach.example.org`, `HTTP_PORT=80`, `HTTPS_PORT=443`.
-3. `docker compose up -d`. Caddy holt und erneuert das Zertifikat selbst.
-4. Die Spieler verwenden `https://schach.example.org`.
+2. Auf dem PC `.\Tools\pack-server.ps1` ausführen und `Builds\ChessMaster-Server.tar.gz` auf den Server kopieren. Darin ist alles
+   Nötige, auch die Browser-Version. Entpacken mit `sudo tar --no-same-owner --no-same-permissions -xzf …`, damit die Dateirechte
+   stimmen.
+3. Auf dem Server `sudo sh Tools/new-env.sh schach.example.org`. Das setzt `DOMAIN`, `HTTP_PORT=80`, `HTTPS_PORT=443` und
+   `HTTP_MODE=redirect`.
+4. `sudo docker compose up -d --build`. Caddy holt und erneuert das Zertifikat selbst.
+5. Die Spieler verwenden `https://schach.example.org`.
 
-HTTP bleibt daneben erreichbar, damit Browser LAN-Partien beitreten können. Auf einem öffentlichen Server gehen Anmeldungen über
-HTTP unverschlüsselt durchs Netz. Dort deshalb im `Caddyfile` den Block `http://` und die Zeile `auto_https disable_redirects`
-entfernen; Caddy leitet dann alles auf HTTPS um.
+Voreingestellt ist `HTTP_MODE=open`: HTTP bleibt neben HTTPS erreichbar, damit Browser LAN-Partien beitreten können. Auf einem
+öffentlichen Server gingen Anmeldungen dann auch unverschlüsselt durchs Netz. Mit `HTTP_MODE=redirect` leitet HTTP auf HTTPS um, und
+Anfragen von Clients mit einer `http://`-Adresse werden abgelehnt.
+
+### Server-Anleitung ändern
+
+Quelle sind `Server-Anleitung.html` und `Server-Anleitung.css`. `python Tools/build-guide.py` erzeugt daraus das PDF; nötig sind Google
+Chrome und `pip install pypdf`.
