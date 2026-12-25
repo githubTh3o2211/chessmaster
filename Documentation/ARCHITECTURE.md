@@ -68,6 +68,10 @@ IndexedDB.
 **Anmeldung widerrufen.** Tokens werden nicht gespeichert. Jedes Konto-Token nennt den Stand von `Users.TokenVersion` bei seiner
 Ausstellung; das Zurücksetzen des Passworts zählt den Wert hoch. Die API vergleicht ihn bei jeder angemeldeten Anfrage, der
 Multiplayer-Dienst beim Verbindungsaufbau. Tokens ohne diese Angabe stammen aus älteren Versionen und zählen als 0.
+An denselben Stellen werden gesperrte und gelöschte Konten abgewiesen.
+
+**Start und Abbruch.** Der Multiplayer-Dienst wartet beim Start, bis Datenbank und Redis antworten. Unbehandelte Fehler beenden einen
+Dienst mit der Zeile `Abbruch: …` und Code 1 (`Hosting.ReportFatalErrors`), damit kein Speicherabbild mit Geheimnissen entsteht.
 
 ## Grenzen
 

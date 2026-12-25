@@ -140,7 +140,7 @@ sudo docker compose config --quiet &amp;&amp; echo in Ordnung</pre>
 <h3 id="start">Starten</h3>
 <p class="where">Auf dem Server</p>
 <pre>sudo docker compose up -d --build</pre>
-<p>Beim ersten Mal lädt Docker alle Bausteine und übersetzt die Dienste. Das dauert je nach Server etwa 5 bis 15 Minuten. Spätere Starts dauern unter einer Minute. Nach einem Neustart des Servers startet alles von selbst. Das kann ein bis zwei Minuten dauern; <code>multiplayer</code> darf dabei kurz <code>Restarting</code> zeigen.</p>
+<p>Beim ersten Mal lädt Docker alle Bausteine und übersetzt die Dienste. Das dauert je nach Server etwa 5 bis 15 Minuten. Spätere Starts dauern unter einer Minute. Nach einem Neustart des Servers startet alles von selbst. Das kann ein bis zwei Minuten dauern; <code>multiplayer</code> wartet so lange auf die Datenbank und darf dabei kurz <code>unhealthy</code> zeigen.</p>
 
 <h3 id="pruefen">Prüfen, ob es läuft</h3>
 <p class="where">Auf dem Server</p>
@@ -209,7 +209,7 @@ sudo docker compose up -d</pre>
 <p>Das alte Passwort und alle bestehenden Anmeldungen des Kontos gelten sofort nicht mehr. Der Spieler meldet sich mit dem neuen Passwort an. Spielt er gerade, wird er getrennt. Meldet er sich nicht rechtzeitig wieder an (bei Partien mit Uhr innerhalb von 60 Sekunden), verliert er die Partie. Verwaltungskonten haben diesen Knopf nicht; ihr Passwort änderst du in <code>.env</code>.</p>
 
 <h3 id="sperren">Konto sperren</h3>
-<p><strong>Sperren</strong> trennt den Spieler sofort und verhindert neue Anmeldungen. <strong>Entsperren</strong> hebt das auf. Verwaltungskonten lassen sich nicht sperren. Gäste haben kein Konto und erscheinen nicht in der Liste.</p>
+<p><strong>Sperren</strong> trennt den Spieler sofort, macht bestehende Anmeldungen ungültig und verhindert neue. <strong>Entsperren</strong> hebt das auf. Verwaltungskonten lassen sich nicht sperren. Gäste haben kein Konto und erscheinen nicht in der Liste.</p>
 
 <h2 id="clients">8&ensp;Spieler verbinden</h2>
 <h3 id="browser">Browser</h3>
@@ -358,7 +358,7 @@ sudo docker compose logs --tail 50 migrate</pre>
 <tr><td>Browser: Zertifikatswarnung oder Verbindungsfehler bei <code>https://</code></td><td>Es gibt noch kein Zertifikat. Prüfe den DNS-Eintrag mit <code>nslookup</code>, die Firewall des Anbieters (80 und 443) und <code>DOMAIN</code> in <code>.env</code>. Nach einer Änderung an <code>.env</code>: <code>sudo docker compose up -d</code>, sonst <code>sudo docker compose restart gateway</code>. Nach vielen Fehlversuchen sperrt die Zertifikatsstelle für etwa eine Stunde; dann warten.</td></tr>
 <tr><td>Die Seite antwortet gar nicht</td><td>Meist sind die Ports in der Firewall des Anbieters nicht frei. Antwortet <code>curl -I http://localhost</code> auf dem Server selbst, liegt es am Weg dorthin.</td></tr>
 <tr><td>Leere Seite oder Fehler 404 statt des Spiels, <code>/admin/</code> geht aber</td><td><code>ls Builds/WebGL</code> muss <code>index.html</code> zeigen. Sonst das Archiv neu entpacken. Danach in jedem Fall <code>sudo docker compose up -d --force-recreate gateway</code>, denn das Gateway sieht einen ersetzten Ordner erst nach dem Neuanlegen.</td></tr>
-<tr><td><code>migrate</code> zeigt nicht <code>Exited (0)</code>, sondern zum Beispiel <code>Exited (139)</code>; <code>api</code> startet nicht</td><td>Der Grund steht im Protokoll von <code>migrate</code>:
+<tr><td><code>migrate</code> zeigt nicht <code>Exited (0)</code>, sondern zum Beispiel <code>Exited (1)</code>; <code>api</code> startet nicht</td><td>Der Grund steht im Protokoll von <code>migrate</code>:
 <ul>
 <li>„Admin-Konto: Das Passwort braucht 8 bis 128 Zeichen“: <code>ADMIN_PASSWORD</code> ist zu kurz.</li>
 <li>„gehoert bereits einem gewoehnlichen Konto“: Wähle einen anderen <code>ADMIN_USERNAME</code>.</li>

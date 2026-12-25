@@ -17,7 +17,7 @@ public sealed class Tokens
     public Tokens(IConfiguration config)
     {
         var secret = Encoding.UTF8.GetBytes(config.Require("Jwt:Secret"));
-        if (secret.Length < 32) throw new InvalidOperationException("Jwt:Secret muss mindestens 32 Zeichen lang sein.");
+        if (secret.Length < 32) throw new ConfigurationException("Jwt:Secret muss mindestens 32 Zeichen lang sein.");
         _key = new SymmetricSecurityKey(secret);
         Validation = new TokenValidationParameters
         {

@@ -8,15 +8,39 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Npgsql;
 using StackExchange.Redis;
 
 namespace ChessMaster.Data;
+
+/// <summary>Falsche Angabe in der Konfiguration; die Meldung allein genuegt zum Beheben.</summary>
+public sealed class ConfigurationException(string message) : Exception(message);
 
 /// <summary>Gemeinsame Einrichtung aller drei Dienste.</summary>
 public static class Hosting
 {
     public static string Require(this IConfiguration config, string key) =>
-        config[key] is { Length: > 0 } v ? v : throw new InvalidOperationException($"Konfiguration '{key}' fehlt (siehe .env.example).");
+        config[key] is { Length: > 0 } v ? v : throw new ConfigurationException($"Konfiguration '{key}' fehlt (siehe .env.example).");
+
+    /// <summary>
+    /// Beendet den Dienst bei einem unbehandelten Fehler mit Meldung und Code 1. Ohne das bricht .NET den Prozess ab,
+    /// und das Betriebssystem legt ein Speicherabbild samt Geheimnissen an (unter Docker Desktop rund 200 MB in %TEMP%\wsl-crashes).
+    /// </summary>
+    public static void ReportFatalErrors() => AppDomain.CurrentDomain.UnhandledException += (_, a) =>
+    {
+        if (a.ExceptionObject is OperationCanceledException) Environment.Exit(0); // waehrend des Starts angehalten
+        Console.Error.WriteLine("Abbruch: " + Describe((Exception)a.ExceptionObject));
+        Environment.Exit(1);
+    };
+
+    /// <summary>Nur bei Fehlern, die der Betreiber beheben kann, genuegt die Meldung; sonst hilft der Aufrufverlauf.</summary>
+    private static string Describe(Exception e)
+    {
+        if (e is ConfigurationException) return e.Message;
+        for (var i = e; i != null; i = i.InnerException)
+            if (i is PostgresException p ? p.SqlState[..2] is "08" or "28" or "3D" or "53" or "57" : i is NpgsqlException) return "Datenbank: " + i.GetBaseException().Message;
+        return e.ToString();
+    }
 
     public static void AddChessDatabase(this WebApplicationBuilder b)
     {

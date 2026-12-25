@@ -25,15 +25,15 @@ internal static class AuthEndpoints
     public static bool IsGuest(this ClaimsPrincipal p) => p.HasClaim("guest", "1");
     public static int TokenVersion(this ClaimsPrincipal p) => Tokens.Version((ClaimsIdentity)p.Identity!);
 
-    /// <summary>Lehnt Tokens ab, die vor dem Zuruecksetzen des Passworts ausgestellt wurden.</summary>
-    public static async Task CheckVersion(TokenValidatedContext c)
+    /// <summary>Lehnt Tokens gesperrter und geloeschter Konten ab sowie solche, die vor dem Zuruecksetzen des Passworts ausgestellt wurden.</summary>
+    public static async Task CheckAccount(TokenValidatedContext c)
     {
         var me = c.Principal!;
         if (me.IsGuest()) return;
         await using var db = await c.HttpContext.RequestServices.GetRequiredService<ChessDbFactory>().CreateDbContextAsync();
         Guid id = me.UserId();
         int version = me.TokenVersion();
-        if (!await db.Users.AnyAsync(u => u.Id == id && u.TokenVersion == version)) c.Fail("Token widerrufen");
+        if (!await db.Users.AnyAsync(u => u.Id == id && u.TokenVersion == version && !u.IsBanned)) c.Fail("Token widerrufen");
     }
 
     public static User NewUser(string name) => new()

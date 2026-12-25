@@ -13,9 +13,7 @@ public sealed class Worker(GameHub hub, HubOptions hubOptions, Backend backend, 
     public override async Task StartAsync(CancellationToken ct)
     {
         // Vor der ersten Verbindung: alte Laufzeitdaten verwerfen, laufende Partien uebernehmen.
-        await redis.GetDatabase().KeyDeleteAsync([Bus.Queue, Bus.Matches, Bus.Presence, Bus.Kick]);
-        await using var db = await factory.CreateDbContextAsync(ct);
-        foreach (var live in await db.LiveGames.AsNoTracking().ToListAsync(ct))
+        foreach (var live in await LoadGames(ct))
         {
             var s = JsonSerializer.Deserialize<Backend.Snapshot>(live.State, Json)!;
             backend.Remember(s.Id, s.StartedAt);
@@ -24,6 +22,26 @@ public sealed class Worker(GameHub hub, HubOptions hubOptions, Backend backend, 
         }
         if (hub.ActiveGameCount > 0) log.LogInformation("{Count} laufende Partien wiederhergestellt", hub.ActiveGameCount);
         await base.StartAsync(ct);
+    }
+
+    /// <summary>Wartet, bis Redis und Datenbank antworten: Nach einem Neustart des Rechners startet Docker alle Dienste gleichzeitig.</summary>
+    private async Task<List<LiveGame>> LoadGames(CancellationToken ct)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await redis.GetDatabase().KeyDeleteAsync([Bus.Queue, Bus.Matches, Bus.Presence, Bus.Kick]);
+                await using var db = await factory.CreateDbContextAsync(ct);
+                await db.Database.GetDbConnection().OpenAsync(ct); // direkt, damit EF nicht jeden Versuch ausfuehrlich protokolliert
+                return await db.LiveGames.AsNoTracking().ToListAsync(ct);
+            }
+            catch (Exception e) when (e is Npgsql.NpgsqlException or RedisException or TimeoutException or System.Net.Sockets.SocketException or Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException)
+            {
+                if (attempt % 15 == 0) log.LogWarning("Warte auf Datenbank und Redis: {Message}", e.GetBaseException().Message);
+            }
+            await Task.Delay(TimeSpan.FromSeconds(2), ct);
+        }
     }
 
     /// <summary>PlayerInfo und TimeControl aus dem Spielprotokoll sind Felder, keine Eigenschaften.</summary>

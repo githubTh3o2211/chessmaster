@@ -4,6 +4,7 @@ using ChessMaster.GameServer;
 using ChessMaster.Multiplayer;
 using ChessMaster.Protocol;
 
+Hosting.ReportFatalErrors();
 if (await Hosting.IsHealthCheck(args)) return;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddChessDatabase();

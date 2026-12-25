@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
+Hosting.ReportFatalErrors();
 if (await Hosting.IsHealthCheck(args)) return;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddChessDatabase();
@@ -13,14 +14,14 @@ builder.AddForwardedHeaders();
 builder.Services.AddSingleton<Tokens>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
-if (args.Contains("--migrate")) { await Migration.Run(builder.Build()); return; }
+if (args.Contains("--migrate")) { await using var migration = builder.Build(); await Migration.Run(migration); return; }
 
 builder.AddChessRedis();
 builder.WebHost.ConfigureKestrel(k => { k.Limits.MaxRequestBodySize = 16 * 1024; k.AddServerHeader = false; });
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<Tokens>((o, t) => { o.MapInboundClaims = false; o.TokenValidationParameters = t.Validation; o.Events = new JwtBearerEvents { OnTokenValidated = AuthEndpoints.CheckVersion }; });
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<Tokens>((o, t) => { o.MapInboundClaims = false; o.TokenValidationParameters = t.Validation; o.Events = new JwtBearerEvents { OnTokenValidated = AuthEndpoints.CheckAccount }; });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("account", p => p.RequireAuthenticatedUser().RequireAssertion(c => !c.User.HasClaim("guest", "1")))
     .AddPolicy("admin", p => p.RequireRole("admin"));
@@ -70,14 +71,15 @@ internal static class Migration
     /// <summary>Bringt das Schema auf den aktuellen Stand und legt bei Bedarf das Verwaltungskonto an.</summary>
     public static async Task Run(WebApplication app)
     {
+        app.Services.GetRequiredService<Tokens>(); // prueft Jwt:Secret, bevor die uebrigen Dienste starten
         await using var db = await app.Services.GetRequiredService<IDbContextFactory<ChessDb>>().CreateDbContextAsync();
         await db.Database.MigrateAsync();
         app.Logger.LogInformation("Datenbankschema aktuell");
         string? name = app.Configuration["Admin:Username"], password = app.Configuration["Admin:Password"];
         if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(password)) return;
-        if (AuthEndpoints.Check(name, password) is { } error) throw new InvalidOperationException("Admin-Konto: " + error);
+        if (AuthEndpoints.Check(name, password) is { } error) throw new ConfigurationException("Admin-Konto: " + error);
         var user = await db.Users.SingleOrDefaultAsync(u => u.NormalizedName == name.ToLowerInvariant());
-        if (user != null && !user.IsAdmin) throw new InvalidOperationException($"Der Name '{name}' gehoert bereits einem gewoehnlichen Konto.");
+        if (user != null && !user.IsAdmin) throw new ConfigurationException($"Der Name '{name}' gehoert bereits einem gewoehnlichen Konto.");
         if (user == null) db.Users.Add(user = AuthEndpoints.NewUser(name));
         user.IsAdmin = true;
         var hasher = app.Services.GetRequiredService<IPasswordHasher<User>>();

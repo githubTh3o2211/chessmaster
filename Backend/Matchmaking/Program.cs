@@ -3,6 +3,7 @@ using ChessMaster.Data;
 using ChessMaster.Matchmaking;
 using StackExchange.Redis;
 
+Hosting.ReportFatalErrors();
 if (await Hosting.IsHealthCheck(args)) return;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddChessRedis();

@@ -53,7 +53,7 @@ public class ApiTests
     [Fact]
     public async Task Admin_can_ban_and_ban_disconnects_immediately()
     {
-        var user = await Register();
+        var user = await Register(); var friend = await Register();
         Assert.Equal(HttpStatusCode.Forbidden, (await Call(HttpMethod.Get, "admin/overview", user.Token)).Status);
         string admin = await AdminToken();
         using var p = await Connect(user);
@@ -63,7 +63,14 @@ public class ApiTests
         await TestPlayer.Until(() => p.EndedWith != null, "Trennung", 5000, p);
         Assert.Equal(HttpStatusCode.Forbidden, (await Call(HttpMethod.Post, "auth/login", null, new { username = user.Name, password = "geheim-1234" })).Status);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Post, "auth/refresh", user.Token)).Status);
+        // Auch ein noch gueltiges Token oeffnet nichts mehr; Namen und Loeschen eingeschlossen.
+        foreach (string path in new[] { "me", "me/games", "friends", "users/" + friend.Name }) Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Get, path, user.Token)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Post, "friends", user.Token, new { username = friend.Name })).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Patch, "me", user.Token, new { avatar = "w_king" })).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Delete, "me", user.Token)).Status);
+        Assert.Empty((await Call(HttpMethod.Get, "friends", friend.Token)).Body.EnumerateArray());
         Assert.Equal(HttpStatusCode.NoContent, (await Call(HttpMethod.Post, "admin/users/" + user.Id + "/unban", admin)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Get, "friends", user.Token)).Status);
         Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Post, "auth/refresh", user.Token)).Status);
     }
 
@@ -142,12 +149,55 @@ public class ApiTests
 [Trait("Category", "Disruptive")]
 public class DisruptiveTests
 {
-    private static async Task Compose(string arguments)
+    private static readonly string Project = Environment.GetEnvironmentVariable("COMPOSE_PROJECT_NAME") ?? "chessmaster-test";
+
+    private static async Task<(int Code, string Output)> Docker(string arguments)
     {
-        var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("docker", "compose -p " + (Environment.GetEnvironmentVariable("COMPOSE_PROJECT_NAME") ?? "chessmaster-test") + " " + arguments)
-            { WorkingDirectory = Environment.GetEnvironmentVariable("CHESS_ROOT") })!;
+        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("docker", arguments)
+            { WorkingDirectory = Environment.GetEnvironmentVariable("CHESS_ROOT"), RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 })!;
+        var output = p.StandardOutput.ReadToEndAsync(); var error = p.StandardError.ReadToEndAsync();
         await p.WaitForExitAsync();
-        Assert.Equal(0, p.ExitCode);
+        return (p.ExitCode, await output + await error);
+    }
+
+    private static async Task<string> Compose(string arguments)
+    {
+        var (code, output) = await Docker("compose -p " + Project + " " + arguments);
+        Assert.True(code == 0, output);
+        return output;
+    }
+
+    [Fact]
+    public async Task Multiplayer_waits_for_the_database_instead_of_crashing()
+    {
+        string container = Project + "-multiplayer-1";
+        async Task<string> Inspect(string format) => (await Docker("inspect " + container + " --format \"" + format + "\"")).Output.Trim();
+        await Compose("pause postgres"); // statt stop: Die Testdatenbank liegt im Arbeitsspeicher
+        string started;
+        try
+        {
+            await Compose("restart multiplayer");
+            started = await Inspect("{{.State.StartedAt}}");
+            var limit = DateTime.UtcNow.AddSeconds(60);
+            while (!(await Docker("logs --since " + started + " " + container)).Output.Contains("Warte auf Datenbank")) { Assert.True(DateTime.UtcNow < limit, "kein Hinweis im Protokoll"); await Task.Delay(500); }
+            Assert.Equal("running", await Inspect("{{.State.Status}}"));
+        }
+        finally { await Compose("unpause postgres"); }
+        var healthy = DateTime.UtcNow.AddSeconds(60);
+        while (await Inspect("{{.State.Health.Status}}") != "healthy") { Assert.True(DateTime.UtcNow < healthy, "wird nicht bereit"); await Task.Delay(500); }
+        Assert.Equal(started + " 0", await Inspect("{{.State.StartedAt}} {{.RestartCount}}"));
+    }
+
+    [Theory]
+    [InlineData("Admin__Password=kurz", "Admin-Konto: Das Passwort braucht 8 bis 128 Zeichen.")]
+    [InlineData("Jwt__Secret=zu-kurz", "Jwt:Secret muss mindestens 32 Zeichen lang sein.")]
+    [InlineData("ConnectionStrings__Postgres=Host=postgres;Database=chessmaster;Username=chessmaster;Password=falsch;GSS Encryption Mode=Disable", "Datenbank: 28P01: password authentication failed")]
+    public async Task Wrong_settings_end_migrate_with_a_clear_message(string setting, string expected)
+    {
+        var (code, output) = await Docker("compose -p " + Project + " run --rm --no-deps -e \"" + setting + "\" migrate");
+        Assert.True(code == 1, code + ": " + output);
+        Assert.Contains("Abbruch: " + expected, output);
+        Assert.DoesNotContain("   at ", output);
     }
 
     [Fact]

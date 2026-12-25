@@ -66,7 +66,7 @@ Gemessen auf einem Windows-11-Rechner mit acht Threads. Nebenher liefen andere P
 | Unit-Tests | 96 von 96 |
 | Engine | 24 von 24 |
 | LAN | 6 von 6 |
-| Backend | 20 von 20; 20 gleichzeitige Partien mit 800 Zügen, Antwortzeit im Median 16 ms, 95 % unter 23 ms |
+| Backend | 24 von 24; 20 gleichzeitige Partien mit 800 Zügen, Antwortzeit im Median 16 ms, 95 % unter 23 ms |
 | Verwaltungsseite | 12 von 12 gegen den Teststack |
 | Plattformen | 12 von 12: Internet Windows–Browser, Browser–Linux, Windows–Linux; LAN Windows–Windows (mDNS), Linux–Windows und Browser–Windows (Adresse); Maus; Touch im Hochformat; Engine auf drei Plattformen; Rundgang |
 | Stärkeordnung | jede Stufe holt gegen die nächstniedrigere mehr als die Hälfte der Punkte: sechs Partien je Paar bis „Schwer“, acht bei „Experte“ und „Meister“. Das zeigt die Reihenfolge, nicht den genauen Abstand. |
