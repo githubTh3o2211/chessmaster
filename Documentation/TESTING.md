@@ -20,6 +20,14 @@ $env:E2E_ONLY = 'Browser gegen'; .\Tools\test-e2e.ps1 online; Remove-Item Env:E2
 ```
 
 Die Verwaltungsseite prüft `node Tests\EndToEnd\admin.mjs` gegen den laufenden Stack. Das Skript liest die Zugangsdaten aus `.env`.
+Das Zurücksetzen eines Passworts prüft es nur gegen den Teststack, weil dafür ein Testkonto entsteht:
+
+```powershell
+.\Tools\test-integration.ps1 -Keep      # setzt CHESS_SERVER und die Zugangsdaten für diese Shell
+node Tests\EndToEnd\admin.mjs
+docker compose -p chessmaster-test down -v
+```
+
 Die Internetpartien von `test-e2e.ps1` landen als Gastpartien in der Datenbank des laufenden Stacks.
 Bilder aller Oberflächentests liegen danach in `Logs\screenshots`.
 
@@ -52,11 +60,11 @@ Gemessen auf einem Windows-11-Rechner mit acht Threads. Nebenher liefen andere P
 
 | Bereich | Ergebnis |
 |---|---|
-| Unit-Tests | 95 von 95 |
+| Unit-Tests | 96 von 96 |
 | Engine | 24 von 24 |
 | LAN | 6 von 6 |
-| Backend | 18 von 18; 20 gleichzeitige Partien mit 800 Zügen, Antwortzeit im Median 16 ms, 95 % unter 23 ms |
-| Verwaltungsseite | 5 von 5 |
+| Backend | 20 von 20; 20 gleichzeitige Partien mit 800 Zügen, Antwortzeit im Median 16 ms, 95 % unter 23 ms |
+| Verwaltungsseite | 12 von 12 gegen den Teststack |
 | Plattformen | 12 von 12: Internet Windows–Browser, Browser–Linux, Windows–Linux; LAN Windows–Windows (mDNS), Linux–Windows und Browser–Windows (Adresse); Maus; Touch im Hochformat; Engine auf drei Plattformen; Rundgang |
 | Stärkeordnung | jede Stufe holt gegen die nächstniedrigere mehr als die Hälfte der Punkte: sechs Partien je Paar bis „Schwer“, acht bei „Experte“ und „Meister“. Das zeigt die Reihenfolge, nicht den genauen Abstand. |
 

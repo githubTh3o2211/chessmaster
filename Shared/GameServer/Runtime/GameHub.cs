@@ -56,6 +56,8 @@ namespace ChessMaster.GameServer
             public IClientChannel Channel;
             public PlayerInfo Player;
             public bool Authenticating;
+            /// <summary>Spieler, die waehrend der laufenden Anmeldung getrennt wurden.</summary>
+            public List<string> KickedMeanwhile;
             public long ConnectedAt, LastSeen, TokensAt;
             public double Tokens;
             public Room Room;
@@ -165,7 +167,7 @@ namespace ChessMaster.GameServer
             {
                 c.Authenticating = false;
                 if (!_clients.ContainsKey(c.Channel)) return;
-                if (player == null) { Error(c, ErrorCodes.Unauthorized); Drop(c, ErrorCodes.Unauthorized); return; }
+                if (player == null || (c.KickedMeanwhile != null && c.KickedMeanwhile.Contains(player.Id))) { Error(c, ErrorCodes.Unauthorized); Drop(c, ErrorCodes.Unauthorized); return; }
                 Client old;
                 if (_online.TryGetValue(player.Id, out old))
                 {
@@ -443,11 +445,16 @@ namespace ChessMaster.GameServer
             return new PlayerInfo { Id = p.Id, Name = p.Name, IsGuest = p.IsGuest, Avatar = p.Avatar, Rating = _backend.RatingOf(p, tc) };
         }
 
-        /// <summary>Trennt einen Spieler, etwa nach einer Sperre durch die Verwaltung.</summary>
+        /// <summary>
+        /// Trennt einen Spieler, etwa nach einer Sperre durch die Verwaltung. Gilt auch fuer Anmeldungen, die gerade geprueft werden:
+        /// Sie koennten das Konto noch vor der Sperre gelesen haben.
+        /// </summary>
         public void Kick(string playerId)
         {
             lock (_sync)
             {
+                foreach (var pending in _clients.Values)
+                    if (pending.Authenticating) (pending.KickedMeanwhile = pending.KickedMeanwhile ?? new List<string>()).Add(playerId);
                 Client c;
                 if (!_online.TryGetValue(playerId, out c)) return;
                 Error(c, ErrorCodes.Unauthorized);

@@ -10,6 +10,8 @@ public sealed class User
     public string Avatar { get; set; } = "w_knight";
     public bool IsAdmin { get; set; }
     public bool IsBanned { get; set; }
+    /// <summary>Steht in jedem Token des Kontos; Hochzaehlen macht alle bisher ausgestellten ungueltig.</summary>
+    public int TokenVersion { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime LastSeenAt { get; set; }
     public List<Rating> Ratings { get; set; } = [];

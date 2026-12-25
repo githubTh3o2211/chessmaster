@@ -21,8 +21,13 @@ public class GameHubTests
     {
         public readonly List<string> Queue = new();
         public readonly List<GameSession> Finished = new();
-        public Task<PlayerInfo> AuthenticateAsync(Hello h) =>
-            Task.FromResult(h.Token == null ? null : new PlayerInfo { Id = h.Token, Name = h.Name, Rating = 1200, IsGuest = h.Token.StartsWith("guest") });
+        /// <summary>Haelt Anmeldungen an, solange sie nicht abgeschlossen ist.</summary>
+        public TaskCompletionSource Gate;
+        public async Task<PlayerInfo> AuthenticateAsync(Hello h)
+        {
+            if (Gate != null) await Gate.Task;
+            return h.Token == null ? null : new PlayerInfo { Id = h.Token, Name = h.Name, Rating = 1200, IsGuest = h.Token.StartsWith("guest") };
+        }
         public bool SupportsQueue => true;
         public int RatingOf(PlayerInfo player, TimeControl tc) => player.Rating;
         public void QueueJoin(PlayerInfo p, TimeControl tc, bool rated) => Queue.Add(p.Id);
@@ -54,6 +59,19 @@ public class GameHubTests
         Send(b, new RoomJoin { Code = a.Last<RoomCreated>().Code.ToLowerInvariant() });
         Assert.Equal("a", b.Last<GameState>().White.Id);
         return (a, b, a.Last<GameState>().GameId);
+    }
+
+    [Fact]
+    public void Kick_also_stops_sign_ins_that_are_still_being_checked()
+    {
+        var gate = _backend.Gate = new TaskCompletionSource();
+        var old = Join("a"); var other = Join("b");
+        _hub.Kick("a");
+        gate.SetResult();
+        SpinWait.SpinUntil(() => old.Closed != null && other.Received.Count > 0, 5000);
+        Assert.Equal((ErrorCodes.Unauthorized, null), (old.Closed, other.Closed));
+        Assert.Equal("b", other.Last<Welcome>().You.Id);
+        Assert.Equal("a", Join("a").Last<Welcome>().You.Id);
     }
 
     [Fact]

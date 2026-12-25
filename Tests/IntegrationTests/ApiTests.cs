@@ -55,8 +55,7 @@ public class ApiTests
     {
         var user = await Register();
         Assert.Equal(HttpStatusCode.Forbidden, (await Call(HttpMethod.Get, "admin/overview", user.Token)).Status);
-        var (_, s) = await Call(HttpMethod.Post, "auth/login", null, new { username = Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin", password = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") });
-        string admin = s.GetProperty("token").GetString();
+        string admin = await AdminToken();
         using var p = await Connect(user);
         await Eventually(() => Call(HttpMethod.Get, "admin/overview", admin), r => r.Body.GetProperty("hub").ValueKind == System.Text.Json.JsonValueKind.Object && r.Body.GetProperty("hub").GetProperty("online").GetInt32() > 0, "Kennzahlen");
         Assert.Equal(user.Id, Assert.Single((await Call(HttpMethod.Get, "admin/users?q=" + user.Name, admin)).Body.EnumerateArray()).GetProperty("id").GetString());
@@ -66,6 +65,61 @@ public class ApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Post, "auth/refresh", user.Token)).Status);
         Assert.Equal(HttpStatusCode.NoContent, (await Call(HttpMethod.Post, "admin/users/" + user.Id + "/unban", admin)).Status);
         Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Post, "auth/refresh", user.Token)).Status);
+    }
+
+    [Fact]
+    public async Task Password_reset_ends_all_sessions_of_the_account()
+    {
+        var user = await Register(); var other = await Register(); var guest = await Guest();
+        string admin = await AdminToken(), reset = "admin/users/" + user.Id + "/reset-password", legacy = WithoutVersion(user.Token);
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Get, "friends", legacy)).Status);
+        using var p = await Connect(user); using var q = await Connect(other); using var g = await Connect(guest);
+
+        var (status, body) = await Call(HttpMethod.Post, reset, admin);
+        Assert.Equal(HttpStatusCode.OK, status);
+        string password = body.GetProperty("password").GetString();
+        Assert.Matches("^[a-hjkmnp-z2-9]{5}(-[a-hjkmnp-z2-9]{5}){2}$", password);
+        await TestPlayer.Until(() => p.EndedWith != null, "Trennung", 5000, p, q, g);
+        Assert.Equal(ErrorCodes.Unauthorized, p.EndedWith);
+
+        foreach (string token in new[] { user.Token, legacy })
+        {
+            foreach (string path in new[] { "me", "friends", "me/games" }) Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Get, path, token)).Status);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Post, "auth/refresh", token)).Status);
+            using var again = new TestPlayer();
+            again.Connection.Connect(Socket, () => token, "");
+            await TestPlayer.Until(() => again.EndedWith != null, "Ablehnung", 5000, again, q, g);
+            Assert.Equal(ErrorCodes.Unauthorized, again.EndedWith);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Call(HttpMethod.Post, "auth/login", null, new { username = user.Name, password = "geheim-1234" })).Status);
+        var (ok, session) = await Call(HttpMethod.Post, "auth/login", null, new { username = user.Name, password });
+        Assert.Equal(HttpStatusCode.OK, ok);
+        string fresh = session.GetProperty("token").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Get, "friends", fresh)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Post, "auth/refresh", fresh)).Status);
+        using (await Connect(user with { Token = fresh })) { }
+
+        // Andere Konten und Gaeste merken nichts davon.
+        q.Pump(); g.Pump();
+        Assert.Equal((null, null), (q.EndedWith, g.EndedWith));
+        foreach (var a in new[] { other, guest }) Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Post, "auth/refresh", a.Token)).Status);
+    }
+
+    [Fact]
+    public async Task Password_reset_is_for_admins_and_never_for_admin_accounts()
+    {
+        var user = await Register(); var victim = await Register();
+        string admin = await AdminToken();
+        foreach (var (token, expected) in new[] { (null, HttpStatusCode.Unauthorized), ((await Guest()).Token, HttpStatusCode.Forbidden), (user.Token, HttpStatusCode.Forbidden) })
+            Assert.Equal(expected, (await Call(HttpMethod.Post, "admin/users/" + victim.Id + "/reset-password", token)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Get, "me", victim.Token)).Status);
+
+        string adminId = (await Call(HttpMethod.Get, "me", admin)).Body.GetProperty("id").GetString();
+        Assert.Equal(HttpStatusCode.NotFound, (await Call(HttpMethod.Post, "admin/users/" + adminId + "/reset-password", admin)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Call(HttpMethod.Post, "admin/users/" + Guid.NewGuid().ToString("N") + "/reset-password", admin)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Call(HttpMethod.Get, "admin/overview", admin)).Status);
+        await AdminToken();
     }
 
     [Fact]

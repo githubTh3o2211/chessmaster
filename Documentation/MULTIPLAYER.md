@@ -61,6 +61,8 @@ LAN-Verbindungen sind unverschlüsselt, weil im Heimnetz kein gültiges Zertifik
 
 - Jeder Zug wird auf dem Server gegen `ChessCore` geprüft; Clients können weder Stellung noch Uhr setzen.
 - Tokens sind signiert (HS256), gelten 30 Tage und werden beim Start erneuert, Gasttokens 7 Tage.
+- Setzt der Betreiber ein Passwort zurück, gelten alle bisherigen Tokens des Kontos nicht mehr, und eine offene Verbindung wird
+  getrennt. Eine laufende Partie bleibt für die Frist bis zur Wiederverbindung bestehen.
 - Je Verbindung 10 Nachrichten pro Sekunde mit Spielraum für 30, höchstens 8 KiB je Nachricht, Binärdaten beenden die Verbindung.
 - Je Adresse 20 Anmeldeversuche und 300 API-Anfragen pro Minute sowie 40 gleichzeitige Verbindungen, einstellbar in `.env`.
 - Passwörter werden mit PBKDF2 gespeichert (ASP.NET Identity). Unbekannte Namen und falsche Passwörter ergeben dieselbe Antwort.

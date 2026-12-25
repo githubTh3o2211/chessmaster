@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using ChessMaster.Data;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
@@ -42,6 +44,25 @@ internal static class AdminEndpoints
 
         admin.MapPost("/users/{id}/ban", (string id, ChessDbFactory f, IConnectionMultiplexer redis) => SetBan(id, true, f, redis));
         admin.MapPost("/users/{id}/unban", (string id, ChessDbFactory f, IConnectionMultiplexer redis) => SetBan(id, false, f, redis));
+
+        admin.MapPost("/users/{id}/reset-password", async (string id, ChessDbFactory f, IConnectionMultiplexer redis, IPasswordHasher<User> hasher) =>
+        {
+            if (!Guid.TryParseExact(id, "N", out var user)) return Results.NotFound();
+            string password = NewPassword(), hash = hasher.HashPassword(null!, password);
+            await using var db = await f.CreateDbContextAsync();
+            int n = await db.Users.Where(u => u.Id == user && !u.IsAdmin).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, hash).SetProperty(u => u.TokenVersion, u => u.TokenVersion + 1));
+            if (n == 0) return AuthEndpoints.Fail(404, "Konto nicht gefunden oder Verwaltungskonto.");
+            // Erst speichern, dann trennen: Sonst koennte sich der Client mit dem alten Token gleich wieder verbinden.
+            await redis.GetDatabase().ListLeftPushAsync(Bus.Kick, user.ToString("N"));
+            return Results.Ok(new { Password = password });
+        });
+    }
+
+    /// <summary>Rund 74 Bit Zufall in drei Fuenfergruppen, ohne leicht verwechselbare Zeichen.</summary>
+    private static string NewPassword()
+    {
+        string s = RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 15);
+        return s[..5] + "-" + s[5..10] + "-" + s[10..];
     }
 
     private static async Task<IResult> SetBan(string id, bool banned, ChessDbFactory f, IConnectionMultiplexer redis)

@@ -1,8 +1,12 @@
+using System.Buffers.Text;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ChessMaster.ChessCore;
 using ChessMaster.Protocol;
 using TestCommon;
@@ -42,6 +46,20 @@ internal static class Server
 
     public static Task<Account> Guest(string name = "Gast") => SignIn("auth/guest", new { name });
     public static Task<Account> Register(string name = null) => SignIn("auth/register", new { username = name ?? NewName(), password = "geheim-1234" });
+
+    public static async Task<string> AdminToken() => (await SignIn("auth/login", new
+        { username = Environment.GetEnvironmentVariable("ADMIN_USERNAME") ?? "admin", password = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") })).Token;
+
+    /// <summary>Dasselbe Token, wie es Versionen vor dem Zuruecksetzen von Passwoertern ausgestellt haben: ohne "ver".</summary>
+    public static string WithoutVersion(string token)
+    {
+        var parts = token.Split('.');
+        var claims = JsonNode.Parse(Base64Url.DecodeFromChars(parts[1]))!.AsObject();
+        Assert.True(claims.Remove("ver"));
+        string text = parts[0] + "." + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(claims.ToJsonString()));
+        string secret = Environment.GetEnvironmentVariable("JWT_SECRET") ?? "nur-fuer-tests-nur-fuer-tests-nur-fuer-tests";
+        return text + "." + Base64Url.EncodeToString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(text)));
+    }
 
     public static async Task<TestPlayer> Connect(Account a)
     {

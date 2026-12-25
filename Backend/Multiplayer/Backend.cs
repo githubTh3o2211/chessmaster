@@ -36,7 +36,7 @@ public sealed class Backend(IDbContextFactory<ChessDb> factory, Tokens tokens) :
         if (identity.HasClaim("guest", "1")) return new PlayerInfo { Id = id, Name = PlayerNames.Clean(identity.Name), IsGuest = true };
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.Include(u => u.Ratings).SingleOrDefaultAsync(u => u.Id == Guid.ParseExact(id, "N"));
-        if (user == null || user.IsBanned) return null;
+        if (user == null || user.IsBanned || user.TokenVersion != Tokens.Version(identity)) return null;
         user.LastSeenAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         _ratings[id] = user.Ratings.ToDictionary(r => r.Category, r => r.Value);

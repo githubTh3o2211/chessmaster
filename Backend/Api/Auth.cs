@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ChessMaster.Data;
 using ChessMaster.GameServer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,18 @@ internal static class AuthEndpoints
     public static string PlayerId(this ClaimsPrincipal p) => p.FindFirstValue("sub")!;
     public static Guid UserId(this ClaimsPrincipal p) => Guid.ParseExact(p.PlayerId(), "N");
     public static bool IsGuest(this ClaimsPrincipal p) => p.HasClaim("guest", "1");
+    public static int TokenVersion(this ClaimsPrincipal p) => Tokens.Version((ClaimsIdentity)p.Identity!);
+
+    /// <summary>Lehnt Tokens ab, die vor dem Zuruecksetzen des Passworts ausgestellt wurden.</summary>
+    public static async Task CheckVersion(TokenValidatedContext c)
+    {
+        var me = c.Principal!;
+        if (me.IsGuest()) return;
+        await using var db = await c.HttpContext.RequestServices.GetRequiredService<ChessDbFactory>().CreateDbContextAsync();
+        Guid id = me.UserId();
+        int version = me.TokenVersion();
+        if (!await db.Users.AnyAsync(u => u.Id == id && u.TokenVersion == version)) c.Fail("Token widerrufen");
+    }
 
     public static User NewUser(string name) => new()
     {
@@ -71,7 +84,8 @@ internal static class AuthEndpoints
             if (user.IsBanned) return Fail(403, "Dieses Konto ist gesperrt.");
             if (result == PasswordVerificationResult.SuccessRehashNeeded) user.PasswordHash = hasher.HashPassword(user, r.Password!);
             user.LastSeenAt = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Fail(401, wrong); } // Passwort wurde gerade zurueckgesetzt
             return Results.Ok(Session(user, tokens));
         });
 
@@ -86,9 +100,9 @@ internal static class AuthEndpoints
             await using var db = await f.CreateDbContextAsync();
             var id = me.UserId();
             var user = await db.Users.AsNoTracking().Include(u => u.Ratings).SingleOrDefaultAsync(u => u.Id == id);
-            return user == null || user.IsBanned ? Fail(401, "Dieses Konto ist nicht mehr gültig.") : Results.Ok(Session(user, tokens));
+            return user == null || user.IsBanned || user.TokenVersion != me.TokenVersion() ? Fail(401, "Dieses Konto ist nicht mehr gültig.") : Results.Ok(Session(user, tokens));
         }).RequireAuthorization();
     }
 
-    private static SessionDto Session(User u, Tokens tokens) => new(tokens.Create(u.PlayerId, u.Username, false, u.IsAdmin), UserDto.From(u));
+    private static SessionDto Session(User u, Tokens tokens) => new(tokens.Create(u.PlayerId, u.Username, false, u.IsAdmin, u.TokenVersion), UserDto.From(u));
 }

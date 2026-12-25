@@ -1,10 +1,12 @@
 // Prueft die Verwaltungsseite im laufenden Stack: Anmeldung, Zahlen, Suche, falsches Passwort.
+// Mit CHESS_SERVER (Teststack, Zugangsdaten aus der Umgebung statt aus .env) zusaetzlich das Zuruecksetzen eines Passworts; dafuer entsteht ein Testkonto.
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 const root = resolve(import.meta.dirname, '../..');
-const env = Object.fromEntries(readFileSync(resolve(root, '.env'), 'utf8').split(/\r?\n/).filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-const base = `http://localhost:${env.HTTP_PORT || 8080}`;
+const test = process.env.CHESS_SERVER;
+const env = test ? process.env : Object.fromEntries(readFileSync(resolve(root, '.env'), 'utf8').split(/\r?\n/).filter(l => /^\w+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+const base = test || `http://localhost:${env.HTTP_PORT || 8080}`;
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
 const errors = [];
@@ -22,7 +24,37 @@ check(/^\d+$/.test(await page.textContent('#numbers dd')), 'Kennzahlen des Spiel
 await page.fill('#query', 'gibtesnicht'); await page.waitForFunction(() => document.querySelectorAll('#users tr').length === 0);
 await page.fill('#query', ''); await page.waitForFunction(() => document.querySelectorAll('#users tr').length > 0);
 check(true, 'Suche filtert');
-mkdirSync(resolve(root, 'Logs/screenshots'), { recursive: true });
-await page.screenshot({ path: resolve(root, 'Logs/screenshots/20-verwaltung.png') });
+const shots = resolve(root, 'Logs/screenshots');
+mkdirSync(shots, { recursive: true });
+await page.screenshot({ path: resolve(shots, '20-verwaltung.png') });
+if (test) {
+  const api = async (path, body, token) => {
+    const r = await fetch(base + '/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  const username = 'e2e_' + Date.now().toString(36), password = 'geheim-1234';
+  const { token } = (await api('auth/register', { username, password })).body;
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.fill('#query', env.ADMIN_USERNAME); await page.waitForFunction(n => { const r = document.querySelectorAll('#users tr'); return r.length && [...r].every(x => x.textContent.includes(n)); }, env.ADMIN_USERNAME);
+  check(await page.locator('#users tr', { hasText: '(Verwaltung)' }).locator('button').count() === 0, 'Verwaltungskonto ohne Knoepfe');
+  await page.fill('#query', username); await page.waitForFunction(n => { const r = document.querySelectorAll('#users tr'); return r.length === 1 && r[0].textContent.includes(n); }, username);
+  const reset = page.locator('#users button', { hasText: 'Passwort zurücksetzen' }), shown = page.locator('#password input');
+  page.once('dialog', d => d.dismiss()); await reset.click();
+  check((await api('auth/login', { username, password })).status === 200, 'Abbrechen der Rueckfrage aendert nichts');
+  page.once('dialog', d => d.accept()); await reset.click();
+  await page.waitForSelector('#password[open]');
+  const fresh = await shown.inputValue();
+  check(/^\w{5}-\w{5}-\w{5}$/.test(fresh), 'vorlaeufiges Passwort wird angezeigt');
+  await page.click('#copy'); await page.waitForFunction(() => document.querySelector('#password [role=status]').textContent);
+  check(await page.evaluate(() => navigator.clipboard.readText()) === fresh, 'Kopieren legt es in die Zwischenablage');
+  await page.screenshot({ path: resolve(shots, '21-passwort-zuruecksetzen.png') });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.screenshot({ path: resolve(shots, '22-passwort-zuruecksetzen-schmal.png') });
+  await page.click('#close');
+  await page.waitForFunction(() => !document.querySelector('#password input').value);
+  check(!(await page.content()).includes(fresh), 'nach dem Schliessen ist es nicht mehr zu sehen');
+  check((await api('auth/login', { username, password })).status === 401 && (await api('auth/refresh', {}, token)).status === 401, 'altes Passwort und alte Anmeldung gelten nicht mehr');
+  check((await api('auth/login', { username, password: fresh })).status === 200, 'neues Passwort gilt');
+}
 check(errors.length === 0, 'keine Skriptfehler ' + errors.join(' | '));
 await browser.close();

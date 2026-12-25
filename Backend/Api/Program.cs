@@ -20,7 +20,7 @@ builder.WebHost.ConfigureKestrel(k => { k.Limits.MaxRequestBodySize = 16 * 1024;
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<Tokens>((o, t) => { o.MapInboundClaims = false; o.TokenValidationParameters = t.Validation; });
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<Tokens>((o, t) => { o.MapInboundClaims = false; o.TokenValidationParameters = t.Validation; o.Events = new JwtBearerEvents { OnTokenValidated = AuthEndpoints.CheckVersion }; });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("account", p => p.RequireAuthenticatedUser().RequireAssertion(c => !c.User.HasClaim("guest", "1")))
     .AddPolicy("admin", p => p.RequireRole("admin"));
