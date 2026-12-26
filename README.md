@@ -21,6 +21,23 @@ startet Docker Desktop und den Server und zeigt die Adresse für das Heimnetz.
 Der Server liefert unter `http://localhost:8080` auch die Browser-Version aus und unter `/admin/` die Verwaltung. Einzelspieler
 und LAN brauchen weder Server noch Konto. Fehlt `Builds/`, zuerst den Client bauen, siehe [BUILD.md](Documentation/BUILD.md).
 
+## Server im Internet
+
+Auf einem frischen Server mit Ubuntu oder Debian, dessen Domain schon per DNS-Eintrag (A) auf ihn zeigt:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/githubTh3o2211/chessmaster/main/install.sh -o install.sh
+sudo sh install.sh schach.example.org
+```
+
+Das Skript installiert Docker, holt Quelltext und Browser-Version, erzeugt alle Passwörter, startet den Server mit HTTPS und richtet
+eine tägliche Sicherung ein. Mit `--heimnetz` statt der Domain läuft er nur im eigenen Netz auf Port 8080. Danach gilt:
+
+| Befehl | Wirkung |
+|---|---|
+| `sudo sh /opt/chessmaster/update.sh` | Datenbank sichern, neueste Version holen und starten |
+| `sudo sh /opt/chessmaster/stop.sh` | anhalten, alle Daten bleiben erhalten |
+
 ## Dokumentation
 
 | Datei | Inhalt |

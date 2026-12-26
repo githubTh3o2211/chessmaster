@@ -38,6 +38,8 @@ des Servers ein, etwa `http://192.168.1.10:8080`.
 
 ### Im Internet betreiben
 
+Am einfachsten mit `install.sh`, siehe [README](../README.md#server-im-internet). Ohne GitHub geht es von Hand:
+
 1. DNS-Eintrag auf den Server zeigen lassen, Ports 80 und 443 freigeben.
 2. Auf dem PC `.\Tools\pack-server.ps1` ausführen und `Builds\ChessMaster-Server.tar.gz` auf den Server kopieren. Darin ist alles
    Nötige, auch die Browser-Version. Entpacken mit `sudo tar --no-same-owner --no-same-permissions -xzf …`, damit die Dateirechte

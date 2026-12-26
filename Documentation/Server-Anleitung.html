@@ -105,6 +105,11 @@ sudo ufw status</pre>
 <pre>nslookup schach.example.org</pre>
 
 <h2 id="dateien">5&ensp;Dateien auf den Server bringen</h2>
+<div class="note"><strong>Der kurze Weg:</strong> <code>install.sh</code> erledigt dieses und das nächste Kapitel, installiert Docker und richtet die tägliche Sicherung ein. Der DNS-Eintrag aus Kapitel 4 muss schon gelten.
+<pre>curl -fsSL -o install.sh \
+  https://raw.githubusercontent.com/githubTh3o2211/chessmaster/main/install.sh
+sudo sh install.sh schach.example.org</pre>
+Weiter geht es dann mit Kapitel 7. Willst du alles selbst in der Hand haben, folge den Schritten hier.</div>
 <p>Ein Skript packt genau das, was der Server braucht: den Quelltext der Dienste, ihre Konfiguration und die Browser-Version. Passwörter aus einer vorhandenen <code>.env</code> packt es nicht ein.</p>
 <p>Öffne PowerShell im Projektordner: im Explorer mit der rechten Maustaste auf den Ordner klicken und „In Terminal öffnen“ wählen.</p>
 <p class="where pc">Auf dem PC (PowerShell, im Projektordner)</p>
@@ -296,7 +301,8 @@ sudo cat $SICHERUNG | sudo docker compose exec -T postgres \
 <p><strong>Umzug auf einen neuen Server:</strong> Führe dort die Kapitel 3 bis 6 aus, kopiere die Sicherung mit <code>scp chess.dump benutzer@203.0.113.10:</code> auf den neuen Server und spiele sie mit den Schritten oben zurück; der Dateiname ist dann <code>SICHERUNG=~/chess.dump</code>. Das neue Verwaltungspasswort aus der <code>.env</code> des neuen Servers gilt dann auch für das alte Konto. Alle Spieler melden sich einmal neu an.</p>
 
 <h3 id="aktualisieren">Neue Version einspielen</h3>
-<p>Packe auf dem PC ein neues Archiv und kopiere es auf den Server, wie in Kapitel 5. Dann:</p>
+<p>Mit <code>install.sh</code> eingerichtet? Dann genügt <code>sudo sh update.sh</code> in <code>/opt/chessmaster</code>. Es sichert zuerst die Datenbank und holt dann die neueste Version von GitHub.</p>
+<p>Von Hand: Packe auf dem PC ein neues Archiv und kopiere es auf den Server, wie in Kapitel 5. Dann:</p>
 <p class="where">Auf dem Server</p>
 <pre>cd /opt/chessmaster
 sudo sh Tools/backup.sh

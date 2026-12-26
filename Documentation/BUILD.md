@@ -31,6 +31,15 @@ enthält die passende Konfiguration. Brotli wäre kleiner, Browser akzeptieren e
 `Builds/WebGL` direkt ein: Nach einem neuen Build genügt Neuladen. Wurde der Ordner dabei gelöscht und neu angelegt, sieht das Gateway
 ihn unter Linux erst nach `docker compose up -d --force-recreate gateway`.
 
+`install.sh` und `update.sh` holen die Browser-Version aus dem Zweig `web`. Nach einem neuen Build:
+
+```powershell
+.\Tools\publish-web.ps1
+git push --force origin web
+```
+
+Der Zweig enthält immer nur einen Commit, damit das Repository klein bleibt; deshalb `--force`.
+
 ### Spielprotokoll
 
 Die Desktop-Version schreibt kein `Player.log`, weil Unity es unter C: ablegt. Bei Bedarf:
