@@ -30,7 +30,8 @@ docker compose up -d --build
 docker compose ps -a       # alle Dienste "healthy", migrate "Exited (0)"
 ```
 
-Unter Linux legt `sh Tools/new-env.sh` die `.env` an.
+Unter Windows erledigt `Server-Starten.cmd` das per Doppelklick, auch bei jedem späteren Start. Nach Änderungen am Quelltext der
+Dienste ist weiterhin `docker compose up -d --build` nötig. Unter Linux legt `sh Tools/new-env.sh` die `.env` an.
 
 Die Desktop-Version verbindet sich mit `http://localhost:8080`. Andere Rechner tragen unter **Einstellungen → Server** die Adresse
 des Servers ein, etwa `http://192.168.1.10:8080`.

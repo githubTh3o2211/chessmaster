@@ -15,6 +15,9 @@ docker compose up -d       # Server auf http://localhost:8080
 .\Builds\Windows\ChessMaster.exe
 ```
 
+Unter Windows genügt statt der ersten beiden Zeilen ein Doppelklick auf `Server-Starten.cmd`: Das Skript legt bei Bedarf die `.env` an,
+startet Docker Desktop und den Server und zeigt die Adresse für das Heimnetz.
+
 Der Server liefert unter `http://localhost:8080` auch die Browser-Version aus und unter `/admin/` die Verwaltung. Einzelspieler
 und LAN brauchen weder Server noch Konto. Fehlt `Builds/`, zuerst den Client bauen, siehe [BUILD.md](Documentation/BUILD.md).
 
