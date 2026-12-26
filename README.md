@@ -35,8 +35,17 @@ und LAN brauchen weder Server noch Konto. Fehlt `Builds/`, zuerst den Client bau
 | [AI.md](Documentation/AI.md) | Spielstufen und Analyse |
 | [TESTING.md](Documentation/TESTING.md) | Tests und letzte Ergebnisse |
 
-## Fremde Bestandteile
+## Lizenz
 
-Stockfish (GPLv3) liegt jedem Build als eigenständiges Programm mit Lizenztext bei. Holztexturen und Studiolicht stammen von
-Poly Haven (CC0), die Schriften Marcellus und Barlow stehen unter der OFL. Figuren, Symbole und Klänge erzeugen die Skripte in
-`Tools/`.
+Der Quelltext steht unter der [MIT-Lizenz](LICENSE). Ausgenommen sind die folgenden fremden Bestandteile, für die ihre eigenen
+Lizenzen gelten:
+
+| Bestandteil | Lizenz | Quelle |
+|---|---|---|
+| Stockfish 19 (Windows, Linux) | GPLv3 | [Quelltext](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19) |
+| Stockfish.js 19.0.2 (Browser) | GPLv3 | [Quelltext](https://github.com/nmrugg/stockfish.js/tree/v19.0.2) |
+| Schriften Marcellus und Barlow | OFL 1.1 | Lizenztexte in `Client/UnityProject/Assets/ChessMaster/Art/Fonts` |
+| Holztexturen und Studiolicht | CC0 | [Poly Haven](https://polyhaven.com) |
+
+Stockfish liegt nicht in diesem Repository, sondern nur den fertigen Builds bei, als eigenständiges Programm mit Lizenztext. Wer
+Builds weitergibt, muss dafür die GPLv3 einhalten. Figuren, Symbole und Klänge erzeugen die Skripte in `Tools/`.
