@@ -1,11 +1,31 @@
 # ChessMaster
 
+![3D-Schachbrett aus Holz mitten in einer Partie](Documentation/images/titel.webp)
+
 3D-Schach für Browser, Windows und Linux: gegen Stockfish, im lokalen Netzwerk und online über einen eigenen Server.
 
 - Sieben Spielstufen von Anfänger bis Meister, dazu frei einstellbare Stärke, Tipps, Zurücknehmen und Partieanalyse
 - LAN-Partien ohne Internet, mit automatischer Suche, Einladungscode oder Adresse
 - Onlinepartien mit Gegnersuche, Wertung, Freunden, Ranglisten und Wiederverbindung; Browser, Windows und Linux spielen gemeinsam
 - Drei Brettdesigns, zwei Figurensätze, 2D-Ansicht, Maus und Touch
+
+![Animation: die letzten Züge der Unsterblichen Partie bis zum Matt](Documentation/images/mattfinale.webp)
+
+*Das Finale der „Unsterblichen Partie“, Anderssen gegen Kieseritzky, London 1851, nachgespielt in der Browser-Version.*
+
+## Einblicke
+
+| Modernes Brett | Minimalistisches Brett |
+|---|---|
+| ![Dunkles Brett mit leuchtender Umrandung](Documentation/images/modern.webp) | ![Helles, schlichtes Brett](Documentation/images/minimal.webp) |
+| **Partieanalyse mit Bewertungskurve** | **Hauptmenü** |
+| ![Analyse mit Bewertungskurve und markierten Fehlern](Documentation/images/analyse.webp) | ![Hauptmenü neben dem Holzbrett](Documentation/images/menue.webp) |
+
+<details>
+<summary>Auch im Hochformat mit Touch-Bedienung</summary>
+<br>
+<img src="Documentation/images/hochformat.webp" alt="Spiel im Hochformat" width="280">
+</details>
 
 ## Schnellstart
 

@@ -34,6 +34,8 @@ auch die Anmeldung des Skripts.
 Die Internetpartien von `test-e2e.ps1` landen als Gastpartien in der Datenbank des laufenden Stacks.
 Bilder aller Oberflächentests liegen danach in `Logs\screenshots`.
 
+Die Bilder der README entstehen mit `node Tests\EndToEnd\readme-images.mjs` und danach `python Tools\readme-images.py`.
+
 ## AutoPilot
 
 Die Plattformtests steuern die ausgelieferten Builds über einen eingebauten Testtreiber. `--quality=0` (niedrig), `1` (mittel) oder `2` (hoch) legt dabei die Grafikstufe fest, `--server=<url>`

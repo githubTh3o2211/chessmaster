@@ -9,3 +9,4 @@
 *.ttf binary
 *.fbx binary
 *.wasm binary
+*.webp binary
